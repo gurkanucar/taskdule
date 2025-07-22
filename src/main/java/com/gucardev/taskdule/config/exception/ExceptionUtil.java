@@ -1,11 +1,9 @@
 package com.gucardev.taskdule.config.exception;
 
 import com.gucardev.taskdule.config.message.MessageUtil;
-import lombok.NoArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
-@NoArgsConstructor(access = lombok.AccessLevel.PRIVATE)
 public class ExceptionUtil {
 
     public static BusinessException buildException() {
