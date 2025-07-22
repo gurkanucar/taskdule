@@ -7,6 +7,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
 import org.springframework.stereotype.Component;
 
+// ╔═══════════════════════════════════════════╗
+// ║    TODO: Add required annotations here    ║
+// ╚═══════════════════════════════════════════╝
 
 @EnableCaching
 @EnableAspectJAutoProxy(proxyTargetClass = true)
@@ -16,6 +19,6 @@ import org.springframework.stereotype.Component;
 public class Initializer implements CommandLineRunner {
     @Override
     public void run(String... args) throws Exception {
-        log.info("Taskdule initialized");
+        log.info("project started");
     }
 }

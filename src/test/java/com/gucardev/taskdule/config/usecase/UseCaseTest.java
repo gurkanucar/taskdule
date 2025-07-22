@@ -1,5 +1,6 @@
 package com.gucardev.taskdule.config.usecase;
 
+import com.gucardev.taskdule.infrastructure.usecase.UseCase;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
