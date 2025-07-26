@@ -5,14 +5,17 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
+import org.springframework.kafka.annotation.EnableKafka;
 import org.springframework.stereotype.Component;
 
 // ╔═══════════════════════════════════════════╗
 // ║    TODO: Add required annotations here    ║
 // ╚═══════════════════════════════════════════╝
-
+//
+@EnableKafka
 @EnableCaching
 @EnableAspectJAutoProxy(proxyTargetClass = true)
+//
 @Slf4j
 @Component
 @Configuration

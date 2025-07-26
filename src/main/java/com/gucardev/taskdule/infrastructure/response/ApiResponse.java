@@ -62,7 +62,6 @@ public class ApiResponse<T> {
                 .totalElements(page.getTotalElements())
                 .numberOfElements(page.getNumberOfElements())
                 .totalPages(page.getTotalPages())
-                .size(page.getSize())
                 .last(page.isLast())
                 .first(page.isFirst())
                 .empty(page.isEmpty())

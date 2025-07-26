@@ -17,7 +17,6 @@ public class PageableResponse<U> {
         private long totalElements;
         private int numberOfElements;
         private int totalPages;
-        private int size;
         private boolean last;
         private boolean first;
         private boolean empty;
