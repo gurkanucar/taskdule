@@ -181,25 +181,36 @@ public final class JdbcJobStore implements JobStore {
                     + "lease_until = ?, execution_token = ?, attempt_count = attempt_count + 1, "
                     + "lock_version = lock_version + 1, started_at = ?, updated_at = ? "
                     + "WHERE id = ? AND status = 'PENDING'";
-            List<String> ids = new ArrayList<>();
+            Map<String, String> tokens = new HashMap<>();
             try (PreparedStatement ps = connection.prepareStatement(update)) {
                 for (Candidate candidate : candidates) {
-                    if (ids.size() >= request.limit()) {
+                    if (tokens.size() >= request.limit()) {
                         break;
                     }
                     ps.setString(1, request.workerId());
                     setTimestamp(ps, 2, request.leaseUntil());
-                    ps.setString(3, UUID.randomUUID().toString());
+                    String token = UUID.randomUUID().toString();
+                    ps.setString(3, token);
                     setTimestamp(ps, 4, request.now());
                     setTimestamp(ps, 5, request.now());
                     ps.setString(6, candidate.id());
                     if (ps.executeUpdate() == 1) {
-                        ids.add(candidate.id());
+                        tokens.put(candidate.id(), token);
                     }
                 }
             }
-            List<StoredJob> claimed = ids.isEmpty() ? new ArrayList<>()
-                    : new ArrayList<>(findAll(connection, ids));
+            // Each UPDATE has committed, so a job can be cancelled before it is read back here.
+            // Only rows that are still ours are returned; the others must not run.
+            List<StoredJob> claimed = new ArrayList<>();
+            if (!tokens.isEmpty()) {
+                for (StoredJob job : findAll(connection, List.copyOf(tokens.keySet()))) {
+                    UUID token = job.executionToken();
+                    if (job.status() == JobStatus.RUNNING && token != null
+                            && token.toString().equals(tokens.get(job.id().toString()))) {
+                        claimed.add(job);
+                    }
+                }
+            }
             claimed.sort(Comparator.comparingInt(StoredJob::priority).reversed()
                     .thenComparing(StoredJob::availableAt)
                     .thenComparing(job -> job.id().toString()));

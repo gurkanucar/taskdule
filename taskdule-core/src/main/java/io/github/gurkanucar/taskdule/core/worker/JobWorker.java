@@ -284,13 +284,18 @@ public final class JobWorker implements AutoCloseable {
     }
 
     private void dispatch(StoredJob job, @Nullable Semaphore queueSlot) {
+        UUID token = job.executionToken();
+        if (token == null) {
+            // A store must only return jobs it leased to us; never take a slot for one it did not.
+            log.warn("Claimed job {} has no execution token; skipping it", job.id());
+            return;
+        }
         // Only the polling thread acquires permits, so the ones counted as free are still free.
         slots.acquireUninterruptibly();
         if (queueSlot != null) {
             queueSlot.acquireUninterruptibly();
         }
         DefaultJobContext context = new DefaultJobContext(job);
-        UUID token = Objects.requireNonNull(job.executionToken());
         RunningJob runningJob = new RunningJob(job, context, queueSlot);
         running.put(token, runningJob);
         try {
