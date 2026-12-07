@@ -28,9 +28,9 @@ public final class JdbcRecurringJobStore implements RecurringJobStore {
     }
 
     @Override
-    public Optional<RecurringJobRecord> find(String id) {
+    public Optional<RecurringJobRecord> find(String name) {
         List<RecurringJobRecord> found = query("SELECT " + COLUMNS + " FROM " + table
-                + " WHERE id = ?", 1, id);
+                + " WHERE id = ?", 1, name);
         return found.isEmpty() ? Optional.empty() : Optional.of(found.getFirst());
     }
 
@@ -51,7 +51,7 @@ public final class JdbcRecurringJobStore implements RecurringJobStore {
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         return connections.execute(connection -> {
             try (PreparedStatement ps = connection.prepareStatement(sql)) {
-                ps.setString(1, record.id());
+                ps.setString(1, record.name());
                 bindDefinition(ps, 2, record);
                 ps.setInt(12, record.lockVersion());
                 JdbcTimestamps.set(ps, 13, record.createdAt());
@@ -78,7 +78,7 @@ public final class JdbcRecurringJobStore implements RecurringJobStore {
                 bindDefinition(ps, 1, record);
                 ps.setInt(11, record.lockVersion());
                 JdbcTimestamps.set(ps, 12, record.updatedAt());
-                ps.setString(13, record.id());
+                ps.setString(13, record.name());
                 ps.setInt(14, expectedLockVersion);
                 return ps.executeUpdate() == 1;
             }
@@ -86,11 +86,11 @@ public final class JdbcRecurringJobStore implements RecurringJobStore {
     }
 
     @Override
-    public boolean delete(String id) {
+    public boolean delete(String name) {
         return connections.execute(connection -> {
             try (PreparedStatement ps = connection.prepareStatement(
                     "DELETE FROM " + table + " WHERE id = ?")) {
-                ps.setString(1, id);
+                ps.setString(1, name);
                 return ps.executeUpdate() == 1;
             }
         });

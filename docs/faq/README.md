@@ -135,10 +135,10 @@ heartbeat. Code in a busy loop should check `context.isCancellationRequested()`.
 
 ### How do I run something every hour, or every weekday at 9?
 ```java
-@RecurringJob(id = "cleanup", every = "1h")
+@RecurringJob(name = "cleanup", every = "1h")
 public void cleanup() { ... }
 
-@RecurringJob(id = "digest", cron = "0 0 9 * * MON-FRI", zone = "Europe/Istanbul")
+@RecurringJob(name = "digest", cron = "0 0 9 * * MON-FRI", zone = "Europe/Istanbul")
 public void digest() { ... }
 ```
 
@@ -158,7 +158,7 @@ Yes, for an existing job type:
 Also `pause`, `resume`, `trigger` and `delete`.
 
 ### I removed a `@RecurringJob` from the code. Is it gone?
-Not from the database: call `recurringJobs.delete("id")`. Until then each worker logs a warning
+Not from the database: call `recurringJobs.delete("name")`. Until then each worker logs a warning
 that it has no handler for it.
 
 ### Which time zone is used?

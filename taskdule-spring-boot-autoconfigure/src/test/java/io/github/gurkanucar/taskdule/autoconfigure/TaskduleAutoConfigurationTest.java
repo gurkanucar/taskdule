@@ -17,6 +17,7 @@ import io.github.gurkanucar.taskdule.core.job.JobStatus;
 import io.github.gurkanucar.taskdule.core.recurring.RecurringJob;
 import io.github.gurkanucar.taskdule.core.recurring.RecurringJobDefinition;
 import io.github.gurkanucar.taskdule.core.recurring.RecurringJobs;
+import io.github.gurkanucar.taskdule.core.storage.RecurringJobRecord;
 import io.github.gurkanucar.taskdule.core.retry.NonRetryableJobException;
 import io.github.gurkanucar.taskdule.core.retry.RetryableJobException;
 import io.github.gurkanucar.taskdule.core.storage.JobStore;
@@ -139,9 +140,43 @@ class TaskduleAutoConfigurationTest {
     static class Scheduled {
         final AtomicInteger runs = new AtomicInteger();
 
-        @RecurringJob(id = "tick", every = "1s")
+        @RecurringJob(name = "tick", every = "1s", queue = "ticks", timeout = "5s",
+                maxAttempts = 2, priority = 3)
         public void tick(JobContext context) {
             runs.incrementAndGet();
+        }
+    }
+
+    static class RecurringWithJobAnnotation {
+        @RecurringJob(name = "both", every = "1m")
+        @Job(name = "both", queue = "q")
+        public void both() {
+        }
+    }
+
+    static class FirstRunner {
+        @RecurringJob(name = "first-run", every = "1m")
+        public void run() {
+        }
+
+        @RecurringJob(name = "first-run-with-context", every = "1m")
+        public void run(JobContext context) {
+        }
+    }
+
+    static class SecondRunner {
+        @RecurringJob(name = "second-run", every = "1m")
+        public void run() {
+        }
+    }
+
+    static class SameNameTwice {
+        @RecurringJob(name = "twice", every = "1m")
+        public void first() {
+        }
+
+        @RecurringJob(name = "twice", every = "5m")
+        public void second() {
         }
     }
 
@@ -496,8 +531,39 @@ class TaskduleAutoConfigurationTest {
                             .satisfies(job -> assertThat(job.schedule()).isEqualTo("@every PT1S"));
                     assertThat(recurring.pause("tick")).isTrue();
                     assertThat(recurring.find("tick").orElseThrow().paused()).isTrue();
-                    assertThat(recurring.trigger("tick")).isPresent();
+                    JobId triggered = recurring.trigger("tick").orElseThrow();
+                    JobInfo job = context.getBean(Jobs.class).get(triggered).orElseThrow();
+                    assertThat(job.jobType()).isEqualTo("tick");
+                    assertThat(job.queue()).isEqualTo("ticks");
+                    assertThat(job.timeout()).isEqualTo(Duration.ofSeconds(5));
+                    assertThat(job.maxAttempts()).isEqualTo(2);
+                    assertThat(job.priority()).isEqualTo(3);
                 });
+    }
+
+    @Test
+    void refusesRecurringMethodsThatAlsoHaveJob() {
+        runner.withBean(RecurringWithJobAnnotation.class).run(context ->
+                assertThat(context).hasFailed().getFailure()
+                        .hasMessageContaining("put queue, timeout, maxAttempts and priority on "
+                                + "@RecurringJob and remove @Job"));
+    }
+
+    @Test
+    void allowsTheSameMethodNameUnderDifferentJobNames() {
+        runner.withBean(FirstRunner.class).withBean(SecondRunner.class).run(context -> {
+            assertThat(context).hasNotFailed();
+            assertThat(context.getBean(RecurringJobs.class).list())
+                    .extracting(RecurringJobRecord::name)
+                    .containsExactlyInAnyOrder("first-run", "first-run-with-context", "second-run");
+        });
+    }
+
+    @Test
+    void refusesTwoRecurringJobsWithTheSameName() {
+        runner.withBean(SameNameTwice.class).run(context ->
+                assertThat(context).hasFailed().getFailure()
+                        .hasMessageContaining("Job type 'twice' is registered twice"));
     }
 
     @Test

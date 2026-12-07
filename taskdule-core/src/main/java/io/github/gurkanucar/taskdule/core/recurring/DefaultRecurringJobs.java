@@ -78,14 +78,14 @@ public final class DefaultRecurringJobs implements RecurringJobs {
         String zone = definition.zone().getId();
         for (int i = 0; i < MAX_RETRIES; i++) {
             Instant now = clock.instant();
-            Optional<RecurringJobRecord> existing = store.find(definition.id());
+            Optional<RecurringJobRecord> existing = store.find(definition.name());
             if (existing.isEmpty()) {
-                RecurringJobRecord created = new RecurringJobRecord(definition.id(),
+                RecurringJobRecord created = new RecurringJobRecord(definition.name(),
                         definition.jobType(), payload, definition.schedule(), zone,
                         definition.misfirePolicy(), definition.overlapPolicy(), false,
                         schedule.next(now, definition.zone()), null, null, 0, now, now);
                 if (store.insert(created)) {
-                    log.info("Registered recurring job '{}' ({}, {})", definition.id(),
+                    log.info("Registered recurring job '{}' ({}, {})", definition.name(),
                             definition.schedule(), zone);
                     return;
                 }
@@ -100,25 +100,25 @@ public final class DefaultRecurringJobs implements RecurringJobs {
                     && current.overlapPolicy() == definition.overlapPolicy()) {
                 return;
             }
-            RecurringJobRecord updated = new RecurringJobRecord(current.id(),
+            RecurringJobRecord updated = new RecurringJobRecord(current.name(),
                     definition.jobType(), payload, definition.schedule(), zone,
                     definition.misfirePolicy(), definition.overlapPolicy(), current.paused(),
                     scheduleChanged ? schedule.next(now, definition.zone()) : current.nextRunAt(),
                     current.lastRunAt(), current.lastJobId(), current.lockVersion() + 1,
                     current.createdAt(), now);
             if (store.update(updated, current.lockVersion())) {
-                log.info("Updated recurring job '{}' ({}, {})", definition.id(),
+                log.info("Updated recurring job '{}' ({}, {})", definition.name(),
                         definition.schedule(), zone);
                 return;
             }
         }
-        throw new TaskduleException("Could not register recurring job '" + definition.id()
+        throw new TaskduleException("Could not register recurring job '" + definition.name()
                 + "': it kept changing concurrently");
     }
 
     @Override
-    public Optional<RecurringJobRecord> find(String id) {
-        return store.find(id);
+    public Optional<RecurringJobRecord> find(String name) {
+        return store.find(name);
     }
 
     @Override
@@ -127,18 +127,18 @@ public final class DefaultRecurringJobs implements RecurringJobs {
     }
 
     @Override
-    public boolean pause(String id) {
-        return setPaused(id, true);
+    public boolean pause(String name) {
+        return setPaused(name, true);
     }
 
     @Override
-    public boolean resume(String id) {
-        return setPaused(id, false);
+    public boolean resume(String name) {
+        return setPaused(name, false);
     }
 
-    private boolean setPaused(String id, boolean paused) {
+    private boolean setPaused(String name, boolean paused) {
         for (int i = 0; i < MAX_RETRIES; i++) {
-            Optional<RecurringJobRecord> existing = store.find(id);
+            Optional<RecurringJobRecord> existing = store.find(name);
             if (existing.isEmpty()) {
                 return false;
             }
@@ -155,16 +155,16 @@ public final class DefaultRecurringJobs implements RecurringJobs {
     }
 
     @Override
-    public Optional<JobId> trigger(String id) {
-        return store.find(id).map(record -> jobs.submit(
+    public Optional<JobId> trigger(String name) {
+        return store.find(name).map(record -> jobs.submit(
                 JobRequest.builderWithSerializedPayload(record.jobType(), record.payload())
-                        .name(record.id())
-                        .correlationId(RecurringJobProcessor.correlationId(record.id()))
+                        .name(record.name())
+                        .correlationId(RecurringJobProcessor.correlationId(record.name()))
                         .build()));
     }
 
     @Override
-    public boolean delete(String id) {
-        return store.delete(id);
+    public boolean delete(String name) {
+        return store.delete(name);
     }
 }

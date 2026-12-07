@@ -85,7 +85,7 @@ class TaskduleDashboardTest {
                     .every(Duration.ofHours(1)).build());
 
             mvc.perform(get("/admin/jobs/api/recurring")).andExpect(status().isOk())
-                    .andExpect(jsonPath("$[0].id").value("nightly"))
+                    .andExpect(jsonPath("$[0].name").value("nightly"))
                     .andExpect(jsonPath("$[0].paused").value(false));
             mvc.perform(post("/admin/jobs/api/recurring/nightly/pause"))
                     .andExpect(status().isOk());

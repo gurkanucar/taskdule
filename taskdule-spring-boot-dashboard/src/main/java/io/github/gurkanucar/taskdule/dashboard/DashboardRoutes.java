@@ -41,7 +41,7 @@ import org.springframework.web.servlet.function.ServerResponse;
  * POST   {base}/api/jobs/{id}/retry | cancel
  * DELETE {base}/api/jobs/{id}
  * GET    {base}/api/recurring
- * POST   {base}/api/recurring/{id}/pause | resume | trigger
+ * POST   {base}/api/recurring/{name}/pause | resume | trigger
  * </pre>
  */
 final class DashboardRoutes {
@@ -83,12 +83,12 @@ final class DashboardRoutes {
                 .GET(api + "/recurring", request ->
                         ok(recurringJobs.list().stream().map(DashboardRoutes::recurring)
                                 .toList()))
-                .POST(api + "/recurring/{id}/pause", request ->
-                        change(() -> recurringJobs.pause(request.pathVariable("id"))))
-                .POST(api + "/recurring/{id}/resume", request ->
-                        change(() -> recurringJobs.resume(request.pathVariable("id"))))
-                .POST(api + "/recurring/{id}/trigger", request ->
-                        change(() -> recurringJobs.trigger(request.pathVariable("id"))
+                .POST(api + "/recurring/{name}/pause", request ->
+                        change(() -> recurringJobs.pause(request.pathVariable("name"))))
+                .POST(api + "/recurring/{name}/resume", request ->
+                        change(() -> recurringJobs.resume(request.pathVariable("name"))))
+                .POST(api + "/recurring/{name}/trigger", request ->
+                        change(() -> recurringJobs.trigger(request.pathVariable("name"))
                                 .isPresent()))
                 .onError(IllegalArgumentException.class, (e, request) ->
                         error(HttpStatus.BAD_REQUEST, e.getMessage()))
@@ -185,7 +185,7 @@ final class DashboardRoutes {
 
     private static Map<String, Object> recurring(RecurringJobRecord record) {
         Map<String, Object> map = new LinkedHashMap<>();
-        map.put("id", record.id());
+        map.put("name", record.name());
         map.put("jobType", record.jobType());
         map.put("schedule", record.schedule());
         map.put("zone", record.zoneId());

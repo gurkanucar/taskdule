@@ -34,4 +34,4 @@ ResponseEntity<JobInfo> job(@PathVariable JobId id) {     // invalid id → 400
 ```
 
 Elsewhere use `JobId.parse(text)`. Methods taking a job id never accept a `String`, so a job
-type, key or recurring id cannot be passed by mistake.
+type, key or recurring job name cannot be passed by mistake.

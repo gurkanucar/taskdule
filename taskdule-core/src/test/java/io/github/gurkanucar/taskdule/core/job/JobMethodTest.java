@@ -34,7 +34,7 @@ class JobMethodTest {
         public void contextOnly(JobContext context) {
         }
 
-        @RecurringJob(id = "nightly", every = "1d")
+        @RecurringJob(name = "nightly", every = "1d")
         public void nightly() {
         }
 

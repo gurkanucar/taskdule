@@ -34,4 +34,4 @@ ResponseEntity<JobInfo> job(@PathVariable JobId id) {     // geçersiz id → 40
 ```
 
 Diğer yerlerde `JobId.parse(text)` kullanın. Job id alan method'lar hiçbir zaman `String` kabul
-etmez; böylece job type, key ya da recurring id yanlışlıkla verilemez.
+etmez; böylece job type, key ya da recurring job adı yanlışlıkla verilemez.

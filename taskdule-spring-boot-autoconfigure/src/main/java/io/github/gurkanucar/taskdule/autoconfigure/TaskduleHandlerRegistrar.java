@@ -3,6 +3,7 @@ package io.github.gurkanucar.taskdule.autoconfigure;
 import io.github.gurkanucar.taskdule.core.job.Job;
 import io.github.gurkanucar.taskdule.core.job.JobHandler;
 import io.github.gurkanucar.taskdule.core.job.JobOptions;
+import io.github.gurkanucar.taskdule.core.job.JobTypes;
 import io.github.gurkanucar.taskdule.core.recurring.RecurringJob;
 import io.github.gurkanucar.taskdule.core.recurring.RecurringJobDefinition;
 import io.github.gurkanucar.taskdule.core.recurring.RecurringJobs;
@@ -79,6 +80,11 @@ public final class TaskduleHandlerRegistrar implements SmartInitializingSingleto
             if (!handler && methods.isEmpty() && recurring.isEmpty()) {
                 continue;
             }
+            for (Method method : recurring.keySet()) {
+                if (methods.containsKey(method)) {
+                    throw new IllegalStateException(JobTypes.bothAnnotations(method));
+                }
+            }
             Object bean = beanFactory.getBean(name);
             if (handler) {
                 registry.register(AopUtils.getTargetClass(bean), (JobHandler<?, ?>) bean);
@@ -86,24 +92,15 @@ public final class TaskduleHandlerRegistrar implements SmartInitializingSingleto
             methods.forEach((method, definition) -> registry.registerMethod(bean,
                     AopUtils.selectInvocableMethod(method, bean.getClass()), definition,
                     userClass));
-            recurring.forEach((method, schedule) -> registerRecurring(bean, method, schedule,
-                    methods.get(method)));
+            recurring.forEach((method, schedule) -> registerRecurring(bean, method, schedule));
         }
     }
 
-    private void registerRecurring(Object bean, Method method, RecurringJob schedule,
-            Job definition) {
-        String jobType;
-        if (definition != null && !definition.name().isBlank()) {
-            jobType = definition.name(); // already registered with its options
-        } else if (definition != null) {
-            throw new IllegalStateException("@Job on recurring method " + method
-                    + " needs a name");
-        } else {
-            jobType = schedule.id();
-            registry.registerMethod(bean, AopUtils.selectInvocableMethod(method, bean.getClass()),
-                    jobType, JobOptions.NONE);
-        }
+    private void registerRecurring(Object bean, Method method, RecurringJob schedule) {
+        // The recurring job's name is also its job type, with the job settings of the annotation.
+        String jobType = schedule.name();
+        registry.registerMethod(bean, AopUtils.selectInvocableMethod(method, bean.getClass()),
+                jobType, JobOptions.of(schedule));
         boolean hasCron = !schedule.cron().isBlank();
         boolean hasEvery = !schedule.every().isBlank();
         if (hasCron == hasEvery) {
@@ -111,7 +108,7 @@ public final class TaskduleHandlerRegistrar implements SmartInitializingSingleto
                     + " needs exactly one of cron and every");
         }
         RecurringJobDefinition.Builder<Object> builder =
-                RecurringJobDefinition.builder(schedule.id(), jobType)
+                RecurringJobDefinition.builder(schedule.name(), jobType)
                         .zone(ZoneId.of(schedule.zone()))
                         .misfirePolicy(schedule.misfirePolicy())
                         .overlapPolicy(schedule.overlapPolicy());

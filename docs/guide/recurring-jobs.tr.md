@@ -2,10 +2,10 @@
 
 [🇬🇧 English](recurring-jobs.md) | 🇹🇷 Türkçe
 
-Recurring job, **veritabanında duran bir tanımdır** (id, job type, zamanlama, payload). Worker'lar
+Recurring job, **veritabanında duran bir tanımdır** (name, job type, zamanlama, payload). Worker'lar
 her planlanan zaman için normal bir job oluşturur: retry, timeout ve geçmiş diğer job'larda
 olduğu gibi çalışır. Zamanlamayı her instance işleyebilir; yine de her çalıştırma tam olarak bir
-kez oluşturulur (idempotency key'i `recurring:{id}:{time}`).
+kez oluşturulur (idempotency key'i `recurring:{name}:{time}`).
 
 ```mermaid
 sequenceDiagram
@@ -23,17 +23,32 @@ sequenceDiagram
 ## Annotation ile
 
 ```java
-@RecurringJob(id = "nightly-cleanup", cron = "0 0 3 * * *", zone = "Europe/Istanbul")
+@RecurringJob(name = "nightly-cleanup", cron = "0 0 3 * * *", zone = "Europe/Istanbul")
 public void cleanup() { ... }
 
-@RecurringJob(id = "sync", every = "15m", overlapPolicy = OverlapPolicy.QUEUE)
-@Job(name = "sync", queue = "integrations", timeout = "10m")     // opsiyonel: job ayarları
+@RecurringJob(name = "sync", every = "15m", overlapPolicy = OverlapPolicy.QUEUE,
+              queue = "integrations", timeout = "10m", maxAttempts = 3)  // job ayarları: opsiyonel
 public void sync(JobContext context) { ... }
 ```
 
+Zamanlama ve job ayarları (`queue`, `timeout`, `maxAttempts`, `priority`) tek annotation'da
+durur; recurring bir metotta ayrıca `@Job` olamaz. Metot payload almaz, en fazla bir
+`JobContext` alır.
+
 Tanım her açılışta oluşturulur ya da güncellenir; koddaki zamanlamayı değiştirirseniz bir sonraki
 deployment'ta devreye girer. Annotation'ı kaldırmak tanımı **silmez**:
-`recurringJobs.delete("id")` çağırın (worker, handler'ı olmayan tanımlar için warning log'lar).
+`recurringJobs.delete("name")` çağırın (worker, handler'ı olmayan tanımlar için warning log'lar).
+
+### Name
+
+| Soru | Cevap |
+|---|---|
+| Zorunlu mu? | Evet. `name`'in varsayılanı yok, verilmezse kod derlenmez; boş verilirse uygulama açılışta hata verir. En fazla 200 karakter. |
+| Ne işe yarar? | Zamanlamanın veritabanındaki anahtarı **ve** oluşturduğu job'ların job type'ı: `jobs.enqueue("sync")` metodu zamanlama dışında çalıştırır, dashboard'da job type olarak `sync` görünür. |
+| Benzersiz mi? | Evet, uygulama genelinde: başka bir recurring job ya da `@Job` aynı adı kullanamaz. |
+| İki metot aynı adı alırsa? | Uygulama açılmaz: `Job type 'sync' is registered twice: Class#first and Class#second`. Başka bir yerdeki `@Job(name = "sync")` için de aynısı geçerli. |
+| Neden metot adı değil? | Ad, zamanlamayla ve her job'la birlikte saklanır. Metodun adını değiştirmek onları sahipsiz bırakmamalı; bu yüzden ad açıkça yazılır ve sabit tutulur. |
+| Aynı veritabanını paylaşan iki servis? | Uygulamalar arası bu fark edilemez: ikisi de aynı zamanlamayı yazar. Farklı adlar ya da farklı bir `taskdule.jdbc.table-prefix` kullanın. |
 
 ## Kodda, lambda ile
 

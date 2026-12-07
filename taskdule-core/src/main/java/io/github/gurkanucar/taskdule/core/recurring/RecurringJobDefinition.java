@@ -19,7 +19,7 @@ import org.jspecify.annotations.Nullable;
  * }</pre>
  */
 public record RecurringJobDefinition(
-        String id,
+        String name,
         String jobType,
         @Nullable Object payload,
         String schedule,
@@ -27,13 +27,13 @@ public record RecurringJobDefinition(
         MisfirePolicy misfirePolicy,
         OverlapPolicy overlapPolicy) {
 
-    static final int MAX_ID_LENGTH = 200;
+    static final int MAX_NAME_LENGTH = 200;
 
     public RecurringJobDefinition {
-        Objects.requireNonNull(id, "id");
-        if (id.isBlank() || id.length() > MAX_ID_LENGTH) {
-            throw new IllegalArgumentException("id must be non-blank and at most "
-                    + MAX_ID_LENGTH + " characters");
+        Objects.requireNonNull(name, "name");
+        if (name.isBlank() || name.length() > MAX_NAME_LENGTH) {
+            throw new IllegalArgumentException("name must be non-blank and at most "
+                    + MAX_NAME_LENGTH + " characters");
         }
         Objects.requireNonNull(jobType, "jobType");
         Schedule.parse(schedule);
@@ -42,19 +42,23 @@ public record RecurringJobDefinition(
         Objects.requireNonNull(overlapPolicy, "overlapPolicy");
     }
 
-    public static <P> Builder<P> builder(String id,
+    /**
+     * @param name unique name of the recurring job; several recurring jobs may run the same job
+     *     type, for example with different payloads
+     */
+    public static <P> Builder<P> builder(String name,
             Class<? extends JobHandler<P, ?>> handlerType) {
-        return new Builder<>(id, JobTypes.nameOf(handlerType));
+        return new Builder<>(name, JobTypes.nameOf(handlerType));
     }
 
     /** For a job type registered by name, such as a {@code @Job} method. */
-    public static Builder<Object> builder(String id, String jobType) {
-        return new Builder<>(id, jobType);
+    public static Builder<Object> builder(String name, String jobType) {
+        return new Builder<>(name, jobType);
     }
 
     public static final class Builder<P> {
 
-        private final String id;
+        private final String name;
         private final String jobType;
         private @Nullable P payload;
         private @Nullable String schedule;
@@ -62,8 +66,8 @@ public record RecurringJobDefinition(
         private MisfirePolicy misfirePolicy = MisfirePolicy.FIRE_ONCE;
         private OverlapPolicy overlapPolicy = OverlapPolicy.SKIP;
 
-        private Builder(String id, String jobType) {
-            this.id = id;
+        private Builder(String name, String jobType) {
+            this.name = name;
             this.jobType = jobType;
         }
 
@@ -109,7 +113,7 @@ public record RecurringJobDefinition(
             if (schedule == null) {
                 throw new IllegalStateException("Set cron(...) or every(...)");
             }
-            return new RecurringJobDefinition(id, jobType, payload, schedule, zone,
+            return new RecurringJobDefinition(name, jobType, payload, schedule, zone,
                     misfirePolicy, overlapPolicy);
         }
     }

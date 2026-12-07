@@ -2,10 +2,10 @@
 
 🇬🇧 English | [🇹🇷 Türkçe](recurring-jobs.tr.md)
 
-A recurring job is a **definition in the database** (id, job type, schedule, payload). Workers
+A recurring job is a **definition in the database** (name, job type, schedule, payload). Workers
 create one normal job per scheduled time: retries, timeouts and history work as for any job.
 Every instance may process the schedule; each run is created exactly once (its idempotency key is
-`recurring:{id}:{time}`).
+`recurring:{name}:{time}`).
 
 ```mermaid
 sequenceDiagram
@@ -23,17 +23,32 @@ sequenceDiagram
 ## With an annotation
 
 ```java
-@RecurringJob(id = "nightly-cleanup", cron = "0 0 3 * * *", zone = "Europe/Istanbul")
+@RecurringJob(name = "nightly-cleanup", cron = "0 0 3 * * *", zone = "Europe/Istanbul")
 public void cleanup() { ... }
 
-@RecurringJob(id = "sync", every = "15m", overlapPolicy = OverlapPolicy.QUEUE)
-@Job(name = "sync", queue = "integrations", timeout = "10m")     // optional: job settings
+@RecurringJob(name = "sync", every = "15m", overlapPolicy = OverlapPolicy.QUEUE,
+              queue = "integrations", timeout = "10m", maxAttempts = 3)  // job settings: optional
 public void sync(JobContext context) { ... }
 ```
 
+One annotation holds both the schedule and the job settings (`queue`, `timeout`,
+`maxAttempts`, `priority`); a recurring method must not also have `@Job`. The method takes no
+payload, at most a `JobContext`.
+
 The definition is created or updated at every startup; changing the schedule in code takes effect
 on the next deployment. Removing the annotation does **not** delete the definition: call
-`recurringJobs.delete("id")` (the worker logs a warning for definitions without handler).
+`recurringJobs.delete("name")` (the worker logs a warning for definitions without handler).
+
+### The name
+
+| Question | Answer |
+|---|---|
+| Required? | Yes. `name` has no default, so it does not compile without one; a blank name fails at startup. At most 200 characters. |
+| What is it? | The key of the schedule in the database **and** the job type of the jobs it creates: `jobs.enqueue("sync")` runs the method outside the schedule, and the dashboard shows `sync` as the job type. |
+| Unique? | Yes, across the application: no other recurring job and no `@Job` may use the same name. |
+| Two methods with the same name? | The application does not start: `Job type 'sync' is registered twice: Class#first and Class#second`. The same goes for a `@Job(name = "sync")` elsewhere. |
+| Why not the method name? | The name is stored with the schedule and every job. Renaming the method must not orphan them, so the name is written out and kept stable. |
+| Two services sharing one database? | Nothing can detect that across applications: both would write the same schedule. Give them different names or a different `taskdule.jdbc.table-prefix`. |
 
 ## In code, with a lambda
 

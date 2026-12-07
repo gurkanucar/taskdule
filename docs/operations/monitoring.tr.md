@@ -62,7 +62,7 @@ CSRF koruması olduğu gibi çalışır.
 | `GET /jobs/{id}/attempts` | Deneme geçmişi |
 | `POST /jobs/{id}/retry`, `POST /jobs/{id}/cancel`, `DELETE /jobs/{id}` | Aksiyonlar (read-only ise 403, mümkün değilse 409) |
 | `GET /recurring` | Recurring tanımları |
-| `POST /recurring/{id}/pause`, `/resume`, `/trigger` | Aksiyonlar |
+| `POST /recurring/{name}/pause`, `/resume`, `/trigger` | Aksiyonlar |
 
 ## Loglar
 

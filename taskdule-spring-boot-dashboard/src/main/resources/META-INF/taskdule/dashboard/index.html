@@ -99,7 +99,7 @@
   </section>
   <section id="view-recurring" hidden>
     <table>
-      <thead><tr><th>Id</th><th>Job type</th><th>Schedule</th><th>Next run</th>
+      <thead><tr><th>Name</th><th>Job type</th><th>Schedule</th><th>Next run</th>
         <th>Last run</th><th>Policies</th><th></th></tr></thead>
       <tbody id="recurring"></tbody>
     </table>
@@ -283,7 +283,7 @@
   async function loadRecurring() {
     const jobs = await api("/recurring");
     const rows = jobs.map(job => el("tr", {},
-      el("td", { class: "mono" }, job.id),
+      el("td", { class: "mono" }, job.name),
       el("td", { class: "mono" }, job.jobType),
       el("td", {}, el("span", { class: "mono" }, job.schedule), " ",
         el("span", { class: "l" }, job.zone)),
@@ -294,12 +294,12 @@
       el("td", { class: "l" }, "misfire " + job.misfirePolicy.toLowerCase() + ", overlap "
         + job.overlapPolicy.toLowerCase()),
       el("td", {}, el("div", { class: "actions" },
-        action("Run now", "/recurring/" + encodeURIComponent(job.id) + "/trigger", "POST",
+        action("Run now", "/recurring/" + encodeURIComponent(job.name) + "/trigger", "POST",
           loadRecurring),
         job.paused
-          ? action("Resume", "/recurring/" + encodeURIComponent(job.id) + "/resume", "POST",
+          ? action("Resume", "/recurring/" + encodeURIComponent(job.name) + "/resume", "POST",
             loadRecurring)
-          : action("Pause", "/recurring/" + encodeURIComponent(job.id) + "/pause", "POST",
+          : action("Pause", "/recurring/" + encodeURIComponent(job.name) + "/pause", "POST",
             loadRecurring)))));
     $("recurring").replaceChildren(...(rows.length ? rows
       : [el("tr", {}, el("td", { colspan: 7, class: "empty" }, "No recurring jobs"))]));

@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * A recurring job as stored.
  *
+ * @param name unique name of the recurring job (column {@code id})
  * @param schedule cron expression, macro such as {@code @daily}, or {@code @every 5m}
  * @param zoneId time zone the schedule is evaluated in
  * @param nextRunAt the next scheduled run
@@ -16,7 +17,7 @@ import org.jspecify.annotations.Nullable;
  * @param lastJobId the job created for that run
  */
 public record RecurringJobRecord(
-        String id,
+        String name,
         String jobType,
         @Nullable String payload,
         String schedule,
@@ -33,13 +34,13 @@ public record RecurringJobRecord(
 
     public RecurringJobRecord withNextRun(Instant nextRunAt, @Nullable Instant lastRunAt,
             @Nullable JobId lastJobId, Instant now) {
-        return new RecurringJobRecord(id, jobType, payload, schedule, zoneId, misfirePolicy,
+        return new RecurringJobRecord(name, jobType, payload, schedule, zoneId, misfirePolicy,
                 overlapPolicy, paused, nextRunAt, lastRunAt, lastJobId, lockVersion + 1,
                 createdAt, now);
     }
 
     public RecurringJobRecord withPaused(boolean paused, Instant nextRunAt, Instant now) {
-        return new RecurringJobRecord(id, jobType, payload, schedule, zoneId, misfirePolicy,
+        return new RecurringJobRecord(name, jobType, payload, schedule, zoneId, misfirePolicy,
                 overlapPolicy, paused, nextRunAt, lastRunAt, lastJobId, lockVersion + 1,
                 createdAt, now);
     }

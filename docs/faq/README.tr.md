@@ -140,10 +140,10 @@ etmeli.
 
 ### Bir şeyi saatte bir ya da hafta içi her gün 9'da nasıl çalıştırırım?
 ```java
-@RecurringJob(id = "cleanup", every = "1h")
+@RecurringJob(name = "cleanup", every = "1h")
 public void cleanup() { ... }
 
-@RecurringJob(id = "digest", cron = "0 0 9 * * MON-FRI", zone = "Europe/Istanbul")
+@RecurringJob(name = "digest", cron = "0 0 9 * * MON-FRI", zone = "Europe/Istanbul")
 public void digest() { ... }
 ```
 
@@ -163,7 +163,7 @@ Evet, mevcut bir job type için:
 `pause`, `resume`, `trigger` ve `delete` de mevcut.
 
 ### Koddan bir `@RecurringJob`'u kaldırdım. Artık tamamen gitti mi?
-Veritabanından gitmedi: `recurringJobs.delete("id")`'yi çağırın. O zamana kadar her worker, bunun için
+Veritabanından gitmedi: `recurringJobs.delete("name")`'yi çağırın. O zamana kadar her worker, bunun için
 handler'ı olmadığına dair bir uyarı loglar.
 
 ### Hangi time zone kullanılıyor?

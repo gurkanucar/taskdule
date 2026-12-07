@@ -147,11 +147,11 @@ The database stores the job **name**, never a method or class. So:
 @Component
 class Reports {
 
-    @RecurringJob(id = "usage-report", cron = "0 0 8 * * MON-FRI", zone = "Europe/Istanbul")
-    @Job(name = "usage-report", queue = "reports", timeout = "10m") // optional
+    @RecurringJob(name = "usage-report", cron = "0 0 8 * * MON-FRI", zone = "Europe/Istanbul",
+                  queue = "reports", timeout = "10m")       // job settings are optional
     void usageReport(JobContext context) { ... }
 
-    @RecurringJob(id = "cleanup", every = "15m")
+    @RecurringJob(name = "cleanup", every = "15m")
     void cleanup() { ... }
 }
 ```
@@ -160,7 +160,7 @@ class Reports {
   ranges, lists and steps; macros `@hourly`, `@daily`, `@weekly`, `@monthly`, `@yearly`.
   `every`: `30s`, `5m`, `1h` or ISO-8601.
 - Each run becomes a normal job (retries, timeout, history). With several instances a run is
-  created **once**: its idempotency key is `recurring:{id}:{scheduled time}`.
+  created **once**: its idempotency key is `recurring:{name}:{scheduled time}`.
 - `misfirePolicy` (runs missed while every instance was down, more than a minute late):
   `FIRE_ONCE` (default), `SKIP`, `CATCH_UP` (up to 100 runs).
 - `overlapPolicy` (previous run still unfinished): `SKIP` (default), `QUEUE` (wait for it),

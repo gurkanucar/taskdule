@@ -65,13 +65,13 @@ public final class RecurringJobProcessor implements MaintenanceTask {
     // instance at runtime: its runs would wait for a handler forever.
     private void warnIfNoHandler(RecurringJobRecord record) {
         if (registry == null || registry.find(record.jobType()).isPresent()
-                || !warned.add(record.id())) {
+                || !warned.add(record.name())) {
             return;
         }
         log.warn("Recurring job '{}' runs job type '{}', which has no handler on this worker. "
                 + "Unless another application sharing this database handles it, its runs will "
                 + "wait forever: register the job at startup, or remove the definition with "
-                + "RecurringJobs.delete(\"{}\").", record.id(), record.jobType(), record.id());
+                + "RecurringJobs.delete(\"{}\").", record.name(), record.jobType(), record.name());
     }
 
     @Override
@@ -94,7 +94,7 @@ public final class RecurringJobProcessor implements MaintenanceTask {
             try {
                 process(record, now);
             } catch (RuntimeException e) {
-                log.error("Could not run recurring job '{}'", record.id(), e);
+                log.error("Could not run recurring job '{}'", record.name(), e);
             }
         }
     }
@@ -116,7 +116,7 @@ public final class RecurringJobProcessor implements MaintenanceTask {
                     ? List.of(latest) : List.of();
         };
         if (due.size() > toCreate.size()) {
-            log.info("Recurring job '{}' missed {} run(s); misfire policy {}", record.id(),
+            log.info("Recurring job '{}' missed {} run(s); misfire policy {}", record.name(),
                     due.size() - toCreate.size(), record.misfirePolicy());
         }
 
@@ -126,7 +126,7 @@ public final class RecurringJobProcessor implements MaintenanceTask {
                 return; // stay due; create the job once the previous one finishes
             }
             log.info("Recurring job '{}': previous job {} still active, skipping this run",
-                    record.id(), record.lastJobId());
+                    record.name(), record.lastJobId());
             toCreate = List.of();
         }
 
@@ -135,10 +135,10 @@ public final class RecurringJobProcessor implements MaintenanceTask {
         for (Instant run : toCreate) {
             lastJobId = jobs.submit(JobRequest
                     .builderWithSerializedPayload(record.jobType(), record.payload())
-                    .name(record.id())
+                    .name(record.name())
                     .runAt(run)
-                    .idempotencyKey("recurring:" + record.id() + ":" + run.toEpochMilli())
-                    .correlationId(correlationId(record.id()))
+                    .idempotencyKey("recurring:" + record.name() + ":" + run.toEpochMilli())
+                    .correlationId(correlationId(record.name()))
                     .build());
             lastRunAt = run;
         }

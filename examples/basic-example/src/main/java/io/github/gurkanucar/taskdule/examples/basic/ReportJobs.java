@@ -28,15 +28,14 @@ public class ReportJobs {
     }
 
     /** Every 30 seconds, once across all instances. */
-    @RecurringJob(id = "usage-report", every = "30s")
-    @Job(name = "usage-report", queue = "reports", timeout = "5m")
+    @RecurringJob(name = "usage-report", every = "30s", queue = "reports", timeout = "5m")
     public void usageReport(JobContext context) throws InterruptedException {
         log.info("Building usage report (attempt {})", context.attempt());
         Thread.sleep(2_000);
     }
 
     /** Weekdays at 08:00 Istanbul time. */
-    @RecurringJob(id = "daily-digest", cron = "0 0 8 * * MON-FRI", zone = "Europe/Istanbul")
+    @RecurringJob(name = "daily-digest", cron = "0 0 8 * * MON-FRI", zone = "Europe/Istanbul")
     public void dailyDigest() {
         log.info("Sending the daily digest");
     }

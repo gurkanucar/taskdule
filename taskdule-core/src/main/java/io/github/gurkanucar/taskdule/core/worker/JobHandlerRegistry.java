@@ -123,7 +123,7 @@ public final class JobHandlerRegistry {
                     + "' after startup: code registered now would exist only on this instance "
                     + "and be lost on restart. Define jobs at startup (a constructor or "
                     + "@PostConstruct). To schedule an existing job type at runtime, use "
-                    + "RecurringJobs.register(RecurringJobDefinition.builder(id, jobType)...).");
+                    + "RecurringJobs.register(RecurringJobDefinition.builder(name, jobType)...).");
         }
         RegisteredHandler previous = handlers.putIfAbsent(registered.jobType(), registered);
         if (previous != null && !previous.handler().equals(registered.handler())) {

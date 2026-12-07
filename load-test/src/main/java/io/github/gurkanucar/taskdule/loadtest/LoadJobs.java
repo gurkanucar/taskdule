@@ -57,8 +57,7 @@ public class LoadJobs {
         execLog.record(context, "fanout", started);
     }
 
-    @RecurringJob(id = "lt-tick", every = "1s")
-    @Job(name = "lt-tick", queue = "ticks", priority = 10)
+    @RecurringJob(name = "lt-tick", every = "1s", queue = "ticks", priority = 10)
     public void tick(JobContext context) {
         execLog.record(context, "tick", System.currentTimeMillis());
     }

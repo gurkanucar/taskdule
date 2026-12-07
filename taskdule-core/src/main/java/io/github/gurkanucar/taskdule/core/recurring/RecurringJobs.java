@@ -20,7 +20,8 @@ public interface RecurringJobs {
     void register(RecurringJobDefinition definition);
 
     /**
-     * Defines a recurring job in code: its id, schedule and the code it runs.
+     * Defines a recurring job in code: its name, schedule and the code it runs. The name is also
+     * its job type name.
      *
      * <pre>{@code
      * recurringJobs.register("cleanup", "@every 1h", context -> cleanupService.run());
@@ -34,8 +35,8 @@ public interface RecurringJobs {
      * @param schedule a cron expression (5 or 6 fields), a macro such as {@code @daily}, or
      *     {@code @every 15m}; evaluated in UTC
      */
-    default void register(String id, String schedule, JobAction action) {
-        register(RecurringJobDefinition.builder(id, id).schedule(schedule).build(),
+    default void register(String name, String schedule, JobAction action) {
+        register(RecurringJobDefinition.builder(name, name).schedule(schedule).build(),
                 JobOptions.NONE, action);
     }
 
@@ -46,18 +47,18 @@ public interface RecurringJobs {
      */
     void register(RecurringJobDefinition definition, JobOptions options, JobAction action);
 
-    Optional<RecurringJobRecord> find(String id);
+    Optional<RecurringJobRecord> find(String name);
 
     List<RecurringJobRecord> list();
 
     /** Stops creating jobs until resumed. */
-    boolean pause(String id);
+    boolean pause(String name);
 
     /** Resumes; missed runs are handled according to the misfire policy. */
-    boolean resume(String id);
+    boolean resume(String name);
 
     /** Creates a job right away, outside the schedule. */
-    Optional<JobId> trigger(String id);
+    Optional<JobId> trigger(String name);
 
-    boolean delete(String id);
+    boolean delete(String name);
 }

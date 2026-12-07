@@ -62,7 +62,7 @@ Under `{base-path}/api`, used by the page and usable by scripts:
 | `GET /jobs/{id}/attempts` | Attempt history |
 | `POST /jobs/{id}/retry`, `POST /jobs/{id}/cancel`, `DELETE /jobs/{id}` | Actions (403 when read-only, 409 when not possible) |
 | `GET /recurring` | Recurring definitions |
-| `POST /recurring/{id}/pause`, `/resume`, `/trigger` | Actions |
+| `POST /recurring/{name}/pause`, `/resume`, `/trigger` | Actions |
 
 ## Logs
 

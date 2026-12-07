@@ -10,7 +10,7 @@ import java.util.Optional;
  */
 public interface RecurringJobStore {
 
-    Optional<RecurringJobRecord> find(String id);
+    Optional<RecurringJobRecord> find(String name);
 
     List<RecurringJobRecord> findAll();
 
@@ -27,5 +27,5 @@ public interface RecurringJobStore {
      */
     boolean update(RecurringJobRecord record, int expectedLockVersion);
 
-    boolean delete(String id);
+    boolean delete(String name);
 }

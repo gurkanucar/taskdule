@@ -7,7 +7,8 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Per-job-type defaults declared with {@link Job}; {@code null} means not set.
+ * Per-job-type defaults declared with {@link Job} or
+ * {@link io.github.gurkanucar.taskdule.core.recurring.RecurringJob}; {@code null} means not set.
  */
 public record JobOptions(
         @Nullable String queue,
@@ -29,6 +30,14 @@ public record JobOptions(
                 definition.maxAttempts() > 0 ? definition.maxAttempts() : null,
                 definition.priority() != 0 ? definition.priority() : null,
                 definition.timeout().isBlank() ? null : parseDuration(definition.timeout()));
+    }
+
+    public static JobOptions of(io.github.gurkanucar.taskdule.core.recurring.RecurringJob recurring) {
+        return new JobOptions(
+                recurring.queue().isBlank() ? null : recurring.queue(),
+                recurring.maxAttempts() > 0 ? recurring.maxAttempts() : null,
+                recurring.priority() != 0 ? recurring.priority() : null,
+                recurring.timeout().isBlank() ? null : parseDuration(recurring.timeout()));
     }
 
     /** Parses {@code 500ms}, {@code 30s}, {@code 5m}, {@code 2h}, {@code 1d} or ISO-8601. */

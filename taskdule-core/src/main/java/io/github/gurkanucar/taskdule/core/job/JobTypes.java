@@ -42,25 +42,30 @@ public final class JobTypes {
     /**
      * The stored job type name of a job method on a bean of {@code beanClass}: {@link Job#name()};
      * for {@code @Job} without a name {@code BeanClass#method}; for a {@link RecurringJob} method
-     * without {@code @Job} the recurring job id.
+     * its name.
      *
      * @throws IllegalArgumentException if the method is not a job
      */
+    /** Message for a method with both {@link Job} and {@link RecurringJob}. */
+    public static String bothAnnotations(Method method) {
+        return "Recurring method " + method + " has @Job as well: put queue, timeout, "
+                + "maxAttempts and priority on @RecurringJob and remove @Job";
+    }
+
     public static String nameOf(Method method, Class<?> beanClass) {
         Job job = method.getAnnotation(Job.class);
         RecurringJob recurring = method.getAnnotation(RecurringJob.class);
+        if (job != null && recurring != null) {
+            throw new IllegalArgumentException(bothAnnotations(method));
+        }
         if (job != null && !job.name().isBlank()) {
             return job.name();
-        }
-        if (job != null && recurring != null) {
-            throw new IllegalArgumentException("@Job on recurring method " + method
-                    + " needs a name");
         }
         if (job != null) {
             return userClass(beanClass).getName() + "#" + method.getName();
         }
         if (recurring != null) {
-            return recurring.id();
+            return recurring.name();
         }
         throw new IllegalArgumentException(method + " is not a job: annotate it with @Job");
     }
