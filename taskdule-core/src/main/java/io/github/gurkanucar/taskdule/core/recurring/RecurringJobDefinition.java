@@ -4,7 +4,6 @@ import io.github.gurkanucar.taskdule.core.job.JobHandler;
 import io.github.gurkanucar.taskdule.core.job.JobTypes;
 import java.time.Duration;
 import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
@@ -59,7 +58,7 @@ public record RecurringJobDefinition(
         private final String jobType;
         private @Nullable P payload;
         private @Nullable String schedule;
-        private ZoneId zone = ZoneOffset.UTC;
+        private ZoneId zone = ZoneId.of("UTC"); // stored and shown as "UTC", like @RecurringJob
         private MisfirePolicy misfirePolicy = MisfirePolicy.FIRE_ONCE;
         private OverlapPolicy overlapPolicy = OverlapPolicy.SKIP;
 

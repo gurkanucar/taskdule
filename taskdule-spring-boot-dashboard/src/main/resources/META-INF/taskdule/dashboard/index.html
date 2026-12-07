@@ -118,6 +118,12 @@
   const $ = id => document.getElementById(id);
 
   // Builds elements without innerHTML: job data is never interpreted as markup.
+  // Nested arrays (sections, rows from map) are flattened; null and false are skipped.
+  function nodes(...items) {
+    return items.flat(Infinity).filter(item => item != null && item !== false)
+      .map(item => item instanceof Node ? item : String(item));
+  }
+
   function el(tag, props, ...children) {
     const node = document.createElement(tag);
     for (const [key, value] of Object.entries(props || {})) {
@@ -125,9 +131,7 @@
       else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
       else node.setAttribute(key, value);
     }
-    for (const child of children.flat()) {
-      if (child != null) node.append(child instanceof Node ? child : String(child));
-    }
+    node.append(...nodes(children));
     return node;
   }
 
@@ -226,7 +230,7 @@
     const refresh = () => { openJob(id); loadStats(); loadJobs(); };
     const field = (label, value) => value == null || value === "" ? [] : [el("dt", {}, label),
       el("dd", {}, value)];
-    $("detail").replaceChildren(
+    $("detail").replaceChildren(...nodes(
       el("h2", {}, el("span", { class: "status s-" + job.status }, job.status),
         job.name || job.jobType,
         el("button", { class: "btn close", onclick: closeJob }, "Close")),
@@ -260,7 +264,7 @@
             el("td", {}, time(a.finishedAt))),
           a.error ? el("tr", {}, el("td", { colspan: 5 },
             el("pre", { class: "mono" }, a.error.split("\n").slice(0, 6).join("\n")))) : null])))
-        : el("div", { class: "empty" }, "No finished attempts yet"));
+        : el("div", { class: "empty" }, "No finished attempts yet")));
     $("detail").hidden = false;
   }
 
