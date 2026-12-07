@@ -51,22 +51,14 @@ docker logs -f lt-driver 2>&1 | tee "$RESULTS/driver.log" | grep --line-buffered
 CODE=$(docker wait lt-driver)
 sed -n '/===== TASKDULE LOAD TEST REPORT/,$p' "$RESULTS/driver.log" > "$RESULTS/report.txt"
 
-# Errors in the workers' logs that no planned scenario causes.
-UNEXPECTED='Could not store the outcome|marked as broken|Closed by interrupt|Taskdule poll failed|Could not renew the lease|Could not promote|java.lang.OutOfMemoryError'
-{
-  echo
-  echo "Worker log scan (unexpected errors):"
-  for w in lt-worker-1 lt-worker-2 lt-worker-3 lt-worker-4; do
-    n=$(docker logs "$w" 2>&1 | grep -cE "$UNEXPECTED" || true)
-    echo "  $w: $n"
-    [ "$n" = 0 ] || docker logs "$w" 2>&1 | grep -E "$UNEXPECTED" | head -3 | cut -c1-240 | sed 's/^/      /'
-  done
-  DB=$("${COMPOSE[@]}" ps -q db 2>/dev/null)
-  n=0; [ -n "$DB" ] && n=$(docker logs "$DB" 2>&1 | grep -ciE "deadlock" || true)
-  echo "  database deadlocks: $n"
-} | tee -a "$RESULTS/report.txt" > "$RESULTS/scan.txt"
-if grep -qE ": [1-9][0-9]*$" "$RESULTS/scan.txt"; then
-  echo "FAIL  worker logs contain unexpected errors" >> "$RESULTS/report.txt"
+# Every warning and error in any container's log that no planned scenario explains
+# (allowlist in scan-logs.sh), so a new kind of error is not missed.
+"${COMPOSE[@]}" logs --no-color > "$RESULTS/all.log" 2>&1 || true
+SCAN=0
+{ echo; "$(dirname "$0")/scan-logs.sh" "$RESULTS/all.log"; } > "$RESULTS/scan.txt" || SCAN=$?
+cat "$RESULTS/scan.txt" >> "$RESULTS/report.txt"
+if [ "$SCAN" != 0 ]; then
+  echo "FAIL  logs contain unexpected warnings or errors" >> "$RESULTS/report.txt"
   [ "$CODE" = 0 ] && CODE=1
 fi
 echo; cat "$RESULTS/report.txt"

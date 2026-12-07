@@ -19,16 +19,23 @@ public class ExecLog {
     public ExecLog(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
         this.instance = System.getenv().getOrDefault("HOSTNAME", "local");
+        // Oracle has no BIGINT. Any other error means another instance created the table.
+        String bigint = isOracle(jdbc) ? "NUMBER(19)" : "BIGINT";
         try {
             jdbc.execute("CREATE TABLE lt_exec (job_id VARCHAR(36) NOT NULL, "
                     + "scenario VARCHAR(40) NOT NULL, instance VARCHAR(64) NOT NULL, "
-                    + "attempt INTEGER NOT NULL, started_ms BIGINT NOT NULL, "
-                    + "finished_ms BIGINT NOT NULL)");
+                    + "attempt INTEGER NOT NULL, started_ms " + bigint + " NOT NULL, "
+                    + "finished_ms " + bigint + " NOT NULL)");
             jdbc.execute("CREATE INDEX lt_exec_job_idx ON lt_exec (job_id)");
             jdbc.execute("CREATE INDEX lt_exec_scn_idx ON lt_exec (scenario)");
         } catch (DataAccessException alreadyThere) {
             // Created by another instance.
         }
+    }
+
+    private static boolean isOracle(JdbcTemplate jdbc) {
+        return Boolean.TRUE.equals(jdbc.execute((java.sql.Connection connection) -> connection
+                .getMetaData().getDatabaseProductName().toLowerCase().contains("oracle")));
     }
 
     public void record(JobContext context, String scenario, long startedMs) {

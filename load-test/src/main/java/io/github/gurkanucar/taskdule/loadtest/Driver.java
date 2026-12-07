@@ -103,7 +103,7 @@ public class Driver implements ApplicationRunner {
     private void awaitWorkers() throws InterruptedException {
         log.info("Waiting for the workers (first recurring ticks)...");
         long deadline = System.currentTimeMillis() + 180_000;
-        while (count("SELECT COUNT(*) FROM lt_exec WHERE scenario = 'tick'") == 0) {
+        while (ticks() == 0) {
             if (System.currentTimeMillis() > deadline) {
                 throw new IllegalStateException("No worker came up");
             }
@@ -556,6 +556,15 @@ public class Driver implements ApplicationRunner {
                     result.put(rs.getString(1), rs.getLong(2));
                 }, scenario);
         return result;
+    }
+
+    /** Ticks recorded so far; 0 while no worker has created {@code lt_exec} yet. */
+    private long ticks() {
+        try {
+            return count("SELECT COUNT(*) FROM lt_exec WHERE scenario = 'tick'");
+        } catch (org.springframework.dao.DataAccessException tableNotThereYet) {
+            return 0;
+        }
     }
 
     private long count(String sql, Object... args) {
