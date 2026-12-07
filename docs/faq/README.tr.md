@@ -311,7 +311,7 @@ retry ya da geçmiş yoktur. Taskdule her job'u saklar, bir schedule'ı tüm ins
 sefer çalıştırır, retry eder ve denemeleri kaydeder.
 
 ### JobRunr ya da db-scheduler'dan farkı ne?
-Fikir benzer. Taskdule yalnızca taşınabilir SQL kullanır (desteklenen her veritabanında aynı kod),
+Fikir benzer. Taskdule desteklenen her veritabanında aynı SQL'i kullanır (sadece satır limiti veritabanına göre yazılır),
 serialize edilmiş lambda'lar yerine compiler'ın kontrol ettiği method reference'ları tercih eder ve
 her şeyi sorgulayabileceğiniz düz tablolarda tutar.
 

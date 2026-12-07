@@ -156,7 +156,7 @@ public final class JdbcSchema {
                 "CREATE INDEX " + p + "jobs_lease_idx ON " + jobs + " (status, lease_until)",
                 "CREATE UNIQUE INDEX " + p + "jobs_idem_uk ON " + jobs + " (idempotency_key)",
                 "CREATE INDEX " + p + "jobs_corr_idx ON " + jobs + " (correlation_id)",
-                "CREATE INDEX " + p + "jobs_created_idx ON " + jobs + " (created_at)",
+                "CREATE INDEX " + p + "jobs_created_idx ON " + jobs + " (created_at, id)",
                 "CREATE INDEX " + p + "jobs_done_idx ON " + jobs + " (status, completed_at)"));
         statements.put(attempts, List.of("""
                 CREATE TABLE %1$s (

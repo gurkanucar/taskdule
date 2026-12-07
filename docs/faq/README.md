@@ -304,7 +304,8 @@ are no retries or history. Taskdule stores every job, runs a schedule once acros
 retries and records attempts.
 
 ### How is it different from JobRunr or db-scheduler?
-Similar idea. Taskdule uses only portable SQL (the same code on every supported database), favors
+Similar idea. Taskdule uses the same SQL on every supported database (only the row limit is written per
+database), favors
 compiler-checked method references over serialized lambdas, and keeps everything in plain tables
 you can query.
 

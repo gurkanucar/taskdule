@@ -9,11 +9,14 @@
 | PostgreSQL | 17 | `postgresql.sql` |
 | MySQL | 8.4 | `mysql.sql` |
 | MariaDB | 11.4 | `mysql.sql` |
-| Oracle | 23 Free | `oracle.sql` |
+| Oracle | 23 Free (12c or later) | `oracle.sql` |
 | H2 | 2.x (tests, demos) | `h2.sql` |
 
-Only portable SQL is used (no `SKIP LOCKED`, `LIMIT`, `RETURNING`, upserts or functions); the
-schema differs only in the large-text and timestamp types. SQL Server is not supported yet.
+The SQL is the same on every database (no `SKIP LOCKED`, `RETURNING`, upserts or functions),
+except for the row limit: `LIMIT n`, and `FETCH FIRST n ROWS ONLY` on Oracle, which therefore
+needs 12c or later. With the limit in the query the database reads only the rows it returns;
+without it PostgreSQL and Oracle sorted every waiting job on each claim. The schema differs
+only in the large-text and timestamp types. SQL Server is not supported yet.
 
 ## Tables
 
@@ -95,7 +98,7 @@ otherwise **refuses to start**, naming what is missing and the script to run.
 | `jobs (status, completed_at)` | Retention |
 | `jobs (idempotency_key)` unique | Idempotency, recurring runs |
 | `jobs (correlation_id)` | Search by correlation id |
-| `jobs (created_at)` | Listing newest first (dashboard, `search`) |
+| `jobs (created_at, id)` | Listing newest first, page by page (dashboard, `search`) |
 | `job_attempts (job_id)` | Attempt history, deleting with the job |
 | `recurring_jobs (paused, next_run_at)` | Finding due recurring jobs |
 

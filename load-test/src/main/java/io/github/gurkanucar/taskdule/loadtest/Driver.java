@@ -519,13 +519,17 @@ public class Driver implements ApplicationRunner {
     }
 
     private void timeClaimQuery(String name) {
-        // Same shape as JdbcJobStore.claim.
-        String sql = "SELECT id, lock_version, priority FROM " + JOBS + " WHERE status = "
+        // Same shape as JdbcJobStore.claim: a window of 10 x 37 free slots, limit in the SQL.
+        int window = 370;
+        boolean oracle = Boolean.TRUE.equals(jdbc.execute((java.sql.Connection connection) ->
+                connection.getMetaData().getDatabaseProductName().toLowerCase().contains("oracle")));
+        String sql = "SELECT id, priority FROM " + JOBS + " WHERE status = "
                 + "'PENDING' AND available_at <= ? AND attempt_count < max_attempts "
-                + "AND queue_name NOT IN ('limited') ORDER BY priority DESC, available_at, id";
+                + "AND queue_name NOT IN ('limited') ORDER BY priority DESC, available_at, id"
+                + (oracle ? " FETCH FIRST " + window + " ROWS ONLY" : " LIMIT " + window);
         time(name, () -> jdbc.query(con -> {
             var ps = con.prepareStatement(sql);
-            ps.setMaxRows(37);
+            ps.setMaxRows(window);
             ps.setObject(1, LocalDateTime.now(ZoneOffset.UTC));
             return ps;
         }, (rs, i) -> rs.getString(1)).size());

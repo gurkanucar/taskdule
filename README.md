@@ -270,8 +270,10 @@ limit on older versions.
 
 ## Databases
 
-Taskdule uses only portable SQL: no `LIMIT`, `SKIP LOCKED`, `RETURNING`, upserts or database
-functions. A job is claimed with a single-row `UPDATE ... SET status = 'RUNNING' WHERE id = ?
+Taskdule uses SQL that every supported database understands: no `SKIP LOCKED`, `RETURNING`,
+upserts or database functions. The one exception is the row limit (`LIMIT n`, on Oracle
+`FETCH FIRST n ROWS ONLY`), which lets the database stop after the rows it needs instead of
+sorting every waiting job. A job is claimed with a single-row `UPDATE ... SET status = 'RUNNING' WHERE id = ?
 AND status = 'PENDING'`, so only one worker can win it. The only database-specific part is two
 type names in the table definition
 (large text and timestamp). Retention deletes in batches; paging uses keyset conditions.
@@ -281,7 +283,7 @@ type names in the table definition
 | PostgreSQL | 17                     |
 | MySQL      | 8.4                    |
 | MariaDB    | 11.4                   |
-| Oracle     | 23 Free                |
+| Oracle     | 23 Free (12c or later) |
 | H2         | 2.x                    |
 
 SQL Server is not supported yet (its unique indexes allow only one `NULL`).

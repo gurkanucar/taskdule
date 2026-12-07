@@ -35,7 +35,7 @@ CREATE INDEX taskdule_jobs_due_idx ON taskdule_jobs (status, available_at);
 CREATE INDEX taskdule_jobs_lease_idx ON taskdule_jobs (status, lease_until);
 CREATE UNIQUE INDEX taskdule_jobs_idem_uk ON taskdule_jobs (idempotency_key);
 CREATE INDEX taskdule_jobs_corr_idx ON taskdule_jobs (correlation_id);
-CREATE INDEX taskdule_jobs_created_idx ON taskdule_jobs (created_at);
+CREATE INDEX taskdule_jobs_created_idx ON taskdule_jobs (created_at, id);
 CREATE INDEX taskdule_jobs_done_idx ON taskdule_jobs (status, completed_at);
 
 -- taskdule_job_attempts

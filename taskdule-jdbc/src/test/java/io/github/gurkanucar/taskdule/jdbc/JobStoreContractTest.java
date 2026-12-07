@@ -327,6 +327,30 @@ abstract class JobStoreContractTest {
     }
 
     @Test
+    void pagesThroughJobsCreatedAtTheSameInstantWithoutGapsOrRepeats() {
+        DefaultJobs client = new DefaultJobs(store, new StringSerializer(),
+                Clock.fixed(NOW, ZoneOffset.UTC), JobDefaults.defaults());
+        Set<JobId> inserted = new java.util.HashSet<>();
+        for (int i = 0; i < 11; i++) {
+            // Three timestamps, several jobs each, so page boundaries fall inside a timestamp.
+            NewJob job = new NewJob(JobId.random(), "job", null, "{}", JobStatus.PENDING,
+                    "default", 0, 3, null, null, NOW, NOW.plusSeconds(i % 3), null);
+            store.insert(job);
+            inserted.add(job.id());
+        }
+
+        List<JobId> seen = new ArrayList<>();
+        String cursor = null;
+        do {
+            JobPage page = client.search(JobFilter.all(), cursor, 4);
+            page.jobs().forEach(job -> seen.add(job.id()));
+            cursor = page.nextCursor();
+        } while (cursor != null);
+
+        assertThat(seen).doesNotHaveDuplicates().containsExactlyInAnyOrderElementsOf(inserted);
+    }
+
+    @Test
     void searchesNewestFirstWithKeysetPaging() {
         DefaultJobs client = new DefaultJobs(store, new StringSerializer(),
                 Clock.fixed(NOW, ZoneOffset.UTC), JobDefaults.defaults());

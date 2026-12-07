@@ -35,14 +35,16 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * {@link JobStore} on plain JDBC, using only SQL that every mainstream database understands: no
- * {@code LIMIT}/{@code FETCH FIRST}, no {@code SKIP LOCKED}, no {@code RETURNING}, no upserts,
- * no database functions. Row limits use {@link java.sql.Statement#setMaxRows(int)} and all
- * timestamps come from the application clock.
+ * {@link JobStore} on plain JDBC, using SQL that every mainstream database understands: no
+ * {@code SKIP LOCKED}, no {@code RETURNING}, no upserts, no database functions; all timestamps
+ * come from the application clock. The one exception is the row limit, written as
+ * {@code LIMIT n} or, on Oracle (12c and later), {@code FETCH FIRST n ROWS ONLY}: a limit set
+ * only through {@link java.sql.Statement#setMaxRows(int)} is invisible to the planner, and
+ * PostgreSQL and Oracle then read and sort every matching row to return the first few.
  *
- * <p><b>Claiming</b> uses optimistic locking: read candidate ids with their {@code lock_version},
- * then for each run {@code UPDATE ... SET status = 'RUNNING' ... WHERE id = ? AND lock_version = ?}.
- * Only one worker's update can match, so a job is never claimed twice.
+ * <p><b>Claiming</b> reads a window of candidate ids, then for each runs
+ * {@code UPDATE ... SET status = 'RUNNING' ... WHERE id = ? AND status = 'PENDING'}. Only one
+ * worker's update can match, so a job is never claimed twice.
  *
  * <p>The store never opens, commits or rolls back transactions; see {@link ConnectionProvider}.
  */
@@ -61,6 +63,7 @@ public final class JdbcJobStore implements JobStore {
     private final ConnectionProvider connections;
     private final String table;
     private final String attemptsTable;
+    private volatile JdbcSchema.@Nullable Database database;
 
     public JdbcJobStore(ConnectionProvider connections, String tablePrefix) {
         this.connections = Objects.requireNonNull(connections, "connections");
@@ -149,7 +152,8 @@ public final class JdbcJobStore implements JobStore {
             select.append(" AND queue_name NOT IN (").append(placeholders(excluded.size()))
                     .append(')');
         }
-        select.append(" ORDER BY priority DESC, available_at, id");
+        int window = Math.max(request.limit() * 10, CANDIDATE_WINDOW);
+        select.append(" ORDER BY priority DESC, available_at, id").append(limit(window));
 
         promoteDueJobs(request.now());
         return connections.execute(connection -> {
@@ -158,7 +162,7 @@ public final class JdbcJobStore implements JobStore {
             // waiting for each other's row locks on the same few.
             List<Candidate> candidates = new ArrayList<>();
             try (PreparedStatement ps = connection.prepareStatement(select.toString())) {
-                ps.setMaxRows(Math.max(request.limit() * 10, CANDIDATE_WINDOW));
+                ps.setMaxRows(window);
                 setTimestamp(ps, 1, request.now());
                 int index = 2;
                 for (String queue : queues) {
@@ -279,7 +283,8 @@ public final class JdbcJobStore implements JobStore {
     @Override
     public int recoverExpiredLeases(Instant now) {
         String select = "SELECT id, lock_version, attempt_count, max_attempts, lease_owner FROM "
-                + table + " WHERE status = 'RUNNING' AND lease_until < ?";
+                + table + " WHERE status = 'RUNNING' AND lease_until < ?"
+                + limit(MAX_RECOVERY_BATCH);
         String update = "UPDATE " + table + " SET status = ?, available_at = ?, last_error = ?, "
                 + "completed_at = ?, updated_at = ?, " + RELEASE_LEASE
                 + " WHERE id = ? AND lock_version = ? AND status = 'RUNNING'";
@@ -421,12 +426,16 @@ public final class JdbcJobStore implements JobStore {
             parameters.add(filter.correlationId());
         }
         if (createdBefore != null && idBefore != null) {
-            sql.append(" AND (created_at < ? OR (created_at = ? AND id < ?))");
+            // Same as (created_at, id) < (?, ?), written so the leading condition is a plain
+            // range on the created index: the database then reads the index backwards and stops
+            // after one page. With "a < ? OR (a = ? AND ...)" Oracle reads and sorts every older
+            // row on each page.
+            sql.append(" AND created_at <= ? AND (created_at < ? OR id < ?)");
             parameters.add(createdBefore);
             parameters.add(createdBefore);
             parameters.add(idBefore.toString());
         }
-        sql.append(" ORDER BY created_at DESC, id DESC");
+        sql.append(" ORDER BY created_at DESC, id DESC").append(limit(limit));
         return connections.execute(connection -> {
             List<StoredJob> jobs = new ArrayList<>();
             try (PreparedStatement ps = connection.prepareStatement(sql.toString())) {
@@ -470,7 +479,7 @@ public final class JdbcJobStore implements JobStore {
             throw new IllegalArgumentException("Only finished jobs can be deleted: " + status);
         }
         String select = "SELECT id FROM " + table
-                + " WHERE status = ? AND completed_at < ?";
+                + " WHERE status = ? AND completed_at < ?" + limit(limit);
         return connections.execute(connection -> {
             List<String> ids = new ArrayList<>();
             try (PreparedStatement ps = connection.prepareStatement(select)) {
@@ -507,6 +516,24 @@ public final class JdbcJobStore implements JobStore {
     private static final String RELEASE_LEASE = "lease_owner = NULL, lease_until = NULL, "
             + "execution_token = NULL, lock_version = lock_version + 1";
 
+    /**
+     * Row limit clause for this database. {@code setMaxRows} stays as well, so a database not
+     * recognised still returns at most that many rows.
+     */
+    private String limit(int rows) {
+        JdbcSchema.Database current = database;
+        if (current == null) {
+            current = connections.execute(connection ->
+                    JdbcSchema.Database.from(connection.getMetaData()));
+            database = current;
+        }
+        return switch (current) {
+            case ORACLE -> " FETCH FIRST " + rows + " ROWS ONLY";
+            case OTHER -> "";
+            default -> " LIMIT " + rows;
+        };
+    }
+
     private record Candidate(String id, int priority) {
     }
 
@@ -517,12 +544,12 @@ public final class JdbcJobStore implements JobStore {
      */
     private void promoteDueJobs(Instant now) {
         try {
+            String select = "SELECT id FROM " + table + " WHERE status IN ('SCHEDULED', "
+                    + "'RETRYING') AND available_at <= ?" + limit(PROMOTE_BATCH);
             connections.execute(connection -> {
                 List<String> ids = new ArrayList<>();
                 // Usually finds nothing: one short range scan on (status, available_at).
-                try (PreparedStatement ps = connection.prepareStatement("SELECT id FROM "
-                        + table + " WHERE status IN ('SCHEDULED', 'RETRYING') "
-                        + "AND available_at <= ?")) {
+                try (PreparedStatement ps = connection.prepareStatement(select)) {
                     ps.setMaxRows(PROMOTE_BATCH);
                     setTimestamp(ps, 1, now);
                     try (ResultSet rs = ps.executeQuery()) {

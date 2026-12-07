@@ -9,11 +9,14 @@
 | PostgreSQL | 17 | `postgresql.sql` |
 | MySQL | 8.4 | `mysql.sql` |
 | MariaDB | 11.4 | `mysql.sql` |
-| Oracle | 23 Free | `oracle.sql` |
+| Oracle | 23 Free (12c ve sonrası) | `oracle.sql` |
 | H2 | 2.x (test'ler, demolar) | `h2.sql` |
 
-Yalnızca taşınabilir SQL kullanılır (`SKIP LOCKED`, `LIMIT`, `RETURNING`, upsert veya fonksiyon
-yok); schema yalnızca büyük metin ve timestamp tiplerinde farklılaşır. SQL Server henüz
+SQL her veritabanında aynıdır (`SKIP LOCKED`, `RETURNING`, upsert veya fonksiyon yok); tek
+istisna satır limiti: `LIMIT n`, Oracle'da ise `FETCH FIRST n ROWS ONLY`. Bu yüzden Oracle'da
+12c ve sonrası gerekir. Limit sorgunun içinde olunca veritabanı sadece döndüreceği satırları
+okur; olmadığında PostgreSQL ve Oracle her claim'de bekleyen bütün job'ları sıralıyordu. Schema
+yalnızca büyük metin ve timestamp tiplerinde farklılaşır. SQL Server henüz
 desteklenmiyor.
 
 ## Tablolar
@@ -97,7 +100,7 @@ yoksa eksik olanı ve çalıştırılması gereken script'i belirterek **başlam
 | `jobs (status, completed_at)` | Retention |
 | `jobs (idempotency_key)` unique | Idempotency, recurring çalıştırmalar |
 | `jobs (correlation_id)` | Correlation id ile arama |
-| `jobs (created_at)` | En yeniden eskiye listeleme (dashboard, `search`) |
+| `jobs (created_at, id)` | En yeniden eskiye, sayfa sayfa listeleme (dashboard, `search`) |
 | `job_attempts (job_id)` | Deneme geçmişi, job ile birlikte silme |
 | `recurring_jobs (paused, next_run_at)` | Zamanı gelen recurring job'ları bulma |
 
