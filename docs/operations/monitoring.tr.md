@@ -5,7 +5,7 @@
 ## Dashboard
 
 ```kotlin
-implementation("com.github.gurkanucar.taskdule:taskdule-spring-boot-dashboard:<version>")
+implementation("com.github.gurkanucar.taskdule:taskdule-spring-boot-dashboard:0.1.0")
 ```
 ```yaml
 taskdule.dashboard:

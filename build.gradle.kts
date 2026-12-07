@@ -55,7 +55,9 @@ subprojects {
                 from(components["java"])
                 pom {
                     name = project.name
-                    description = "Taskdule - job scheduler for Spring Boot"
+                    description = "Taskdule: durable background jobs for Java and Spring Boot, " +
+                        "stored in the database you already have"
+                    url = "https://github.com/gurkanucar/taskdule"
                     licenses {
                         license {
                             name = "Apache License 2.0"

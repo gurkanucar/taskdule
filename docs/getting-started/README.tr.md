@@ -87,9 +87,9 @@ repositories {
     maven("https://jitpack.io")
 }
 dependencies {
-    implementation("com.github.gurkanucar.taskdule:taskdule-spring-boot-starter:<version>")
+    implementation("com.github.gurkanucar.taskdule:taskdule-spring-boot-starter:0.1.0")
     // opsiyonel web dashboard'u (Spring MVC uygulamaları için)
-    implementation("com.github.gurkanucar.taskdule:taskdule-spring-boot-dashboard:<version>")
+    implementation("com.github.gurkanucar.taskdule:taskdule-spring-boot-dashboard:0.1.0")
 }
 ```
 
@@ -104,7 +104,7 @@ dependencies {
 <dependency>
   <groupId>com.github.gurkanucar.taskdule</groupId>
   <artifactId>taskdule-spring-boot-starter</artifactId>
-  <version>VERSION</version>
+  <version>0.1.0</version>
 </dependency>
 ```
 

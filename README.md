@@ -35,7 +35,7 @@ repositories {
     maven("https://jitpack.io")
 }
 dependencies {
-    implementation("com.github.gurkanucar.taskdule:taskdule-spring-boot-starter:<tag>")
+    implementation("com.github.gurkanucar.taskdule:taskdule-spring-boot-starter:0.1.0")
 }
 ```
 
@@ -310,4 +310,4 @@ SQL Server is not supported yet (its unique indexes allow only one `NULL`).
 
 ## License
 
-Apache License 2.0
+[Apache License 2.0](LICENSE)
