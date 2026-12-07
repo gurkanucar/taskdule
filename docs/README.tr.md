@@ -37,3 +37,14 @@ features:
     details: Aksiyonlar içeren opsiyonel web dashboard'u, sorgu API'si ve biten job'ların otomatik temizliği.
     link: /tr/operations/monitoring
 ---
+
+<div class="home-showcase">
+
+## Her job'ı görün
+
+Hazır gelen dashboard'da bekleyen, çalışan, başarısız olan ve biten job'lar, her denemesi ve
+hatasıyla birlikte görünür. Retry, cancel, pause ve run now tek tıkla.
+
+![Hatası ve deneme geçmişiyle başarısız bir job](/images/dashboard-failed-job.png)
+
+</div>

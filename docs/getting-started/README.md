@@ -6,6 +6,8 @@ Taskdule runs background jobs for Java and Spring Boot applications and keeps th
 you already have. Jobs survive restarts, run on any instance, are retried on failure and can be
 scheduled or recurring. There is no message broker and no extra server.
 
+![Taskdule dashboard: jobs of every status, with counts and filters](../public/images/dashboard-jobs.png)
+
 ## How it works
 
 A **job** is a row in your database: a job type (a name), a payload (JSON), a status and some
@@ -163,6 +165,11 @@ startup; see [Database](../operations/database.md#who-creates-the-tables) to cre
      dashboard:
        enabled: true   # http://localhost:8080/taskdule
    ```
+
+   Every job shows its payload, result and the history of its attempts, with the error of each
+   failed one:
+
+   ![A job that succeeded on its second attempt, with its attempt history](../public/images/dashboard-job-detail.png)
 
 ## Next steps
 

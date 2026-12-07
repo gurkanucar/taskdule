@@ -37,3 +37,14 @@ features:
     details: Optional web dashboard with actions, query API, and automatic cleanup of finished jobs.
     link: /operations/monitoring
 ---
+
+<div class="home-showcase">
+
+## See every job
+
+A built-in dashboard shows what is waiting, running, failed or done, with every attempt and its
+error. Retry, cancel, pause and run now with one click.
+
+![A failed job with its error and attempt history](/images/dashboard-failed-job.png)
+
+</div>

@@ -10,3 +10,33 @@
   margin: 0;
   line-height: 1.5;
 }
+
+/* Screenshots: a frame so they read as part of the page, not loose images. */
+.vp-doc img[src*="dashboard-"],
+.home-showcase img {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+}
+
+/* Home page: the screenshot section under the feature cards. */
+.home-showcase {
+  max-width: 1152px;
+  margin: 48px auto 0;
+  padding: 0 24px;
+}
+.home-showcase h2 {
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0 0 8px;
+  border: none;
+}
+.home-showcase p {
+  color: var(--vp-c-text-2);
+  margin: 0 0 24px;
+}
+.home-showcase img {
+  display: block;
+  width: 100%;
+  margin-bottom: 24px;
+}

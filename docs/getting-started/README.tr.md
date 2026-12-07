@@ -7,6 +7,8 @@ kullandığınız veritabanında saklar. Job'lar restart'lardan etkilenmez, herh
 çalışabilir, hata durumunda retry edilir ve zamanlanmış ya da tekrarlayan şekilde kurulabilir.
 Ne message broker'a ne de ekstra bir sunucuya ihtiyaç var.
 
+![Taskdule dashboard'u: her status'tan job'lar, sayılar ve filtreler](../public/images/dashboard-jobs.png)
+
 ## Nasıl çalışır
 
 Bir **job**, veritabanınızdaki bir satırdır: bir job type (bir isim), bir payload (JSON), bir
@@ -166,6 +168,11 @@ sayfasına bakın.
      dashboard:
        enabled: true   # http://localhost:8080/taskdule
    ```
+
+   Her job'ın payload'ı, sonucu ve denemelerinin geçmişi, başarısız olanların hatasıyla birlikte
+   görünür:
+
+   ![İkinci denemesinde başarılı olan bir job ve deneme geçmişi](../public/images/dashboard-job-detail.png)
 
 ## Sonraki adımlar
 
