@@ -219,6 +219,12 @@ abstract class JobStoreContractTest {
         store.markForRetry(second.id(), second.executionToken(), later, "rate limited", false,
                 later);
         assertThat(store.find(first.id()).orElseThrow().attemptCount()).isEqualTo(1);
+
+        Instant last = later.plusSeconds(1);
+        StoredJob third = store.claim(new ClaimRequest("w", Set.of(), 1, last,
+                last.plusSeconds(60))).getFirst();
+        assertThat(store.markSucceeded(third.id(), third.executionToken(), null, last)).isTrue();
+        assertThat(store.find(first.id()).orElseThrow().lastError()).isNull();
     }
 
     @Test

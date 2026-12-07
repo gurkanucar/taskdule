@@ -287,10 +287,12 @@ class TaskduleAutoConfigurationTest {
 
             JobInfo job = awaitStatus(client, id, JobStatus.SUCCEEDED);
             assertThat(job.attemptCount()).isEqualTo(3);
-            assertThat(job.lastError()).contains("temporary");
-            assertThat(client.getAttempts(id)).extracting(JobAttempt::outcome).containsExactly(
+            assertThat(job.lastError()).isNull(); // cleared on success
+            List<JobAttempt> attempts = client.getAttempts(id);
+            assertThat(attempts).extracting(JobAttempt::outcome).containsExactly(
                     AttemptOutcome.RETRY_SCHEDULED, AttemptOutcome.RETRY_SCHEDULED,
                     AttemptOutcome.SUCCEEDED);
+            assertThat(attempts.getFirst().error()).contains("temporary");
         });
     }
 

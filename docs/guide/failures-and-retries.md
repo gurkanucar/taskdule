@@ -47,7 +47,8 @@ Per job type `@Job(maxAttempts = 3)`, per job `JobRequest.maxAttempts(3)`.
 ## Errors and attempt history
 
 The last error (message and stack trace, up to 4,000 characters) is stored on the job, and
-every attempt's error in its history:
+every attempt's error in its history. When the job finally succeeds, its last error is
+cleared; the errors of the earlier attempts stay in the history.
 
 ```java
 JobInfo job = jobs.get(id).orElseThrow();

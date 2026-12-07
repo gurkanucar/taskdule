@@ -222,8 +222,9 @@ public final class JdbcJobStore implements JobStore {
     @Override
     public boolean markSucceeded(JobId id, UUID executionToken, @Nullable String result,
             Instant now) {
+        // Errors of earlier attempts stay in the attempt history, not on a succeeded job.
         String sql = "UPDATE " + table + " SET status = 'SUCCEEDED', result = ?, "
-                + "completed_at = ?, updated_at = ?, " + RELEASE_LEASE
+                + "last_error = NULL, completed_at = ?, updated_at = ?, " + RELEASE_LEASE
                 + " WHERE id = ? AND execution_token = ? AND status = 'RUNNING'";
         return update(sql, ps -> {
             ps.setString(1, result);

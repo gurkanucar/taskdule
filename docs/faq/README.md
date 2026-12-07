@@ -97,7 +97,9 @@ later and the attempt is not counted.
 
 ### Are errors stored?
 Yes. The job keeps its last error (message and stack trace, up to 4,000 characters):
-`jobs.get(id).orElseThrow().lastError()`. Every attempt also keeps its own error.
+`jobs.get(id).orElseThrow().lastError()`. Every attempt also keeps its own error. A job that
+succeeds after failed attempts has no last error any more; the earlier errors stay in its
+history.
 
 ### Is there a retry history?
 Yes. Every finished attempt is a row in `taskdule_job_attempts`: attempt number, worker, start and

@@ -101,7 +101,8 @@ tekrar çalışır ve bu deneme sayılmaz.
 
 ### Hatalar saklanıyor mu?
 Evet. Job son hatasını saklar (mesaj ve stack trace, en fazla 4.000 karakter):
-`jobs.get(id).orElseThrow().lastError()`. Her deneme de kendi hatasını ayrıca tutar.
+`jobs.get(id).orElseThrow().lastError()`. Her deneme de kendi hatasını ayrıca tutar. Hatalı
+denemelerden sonra başarılı olan bir job'ın son hatası temizlenir; önceki hatalar geçmişinde kalır.
 
 ### Retry geçmişi var mı?
 Var. Biten her deneme `taskdule_job_attempts` tablosunda bir satırdır: deneme numarası, worker,

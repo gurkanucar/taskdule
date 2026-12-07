@@ -47,7 +47,8 @@ Job type bazında `@Job(maxAttempts = 3)`, job bazında `JobRequest.maxAttempts(
 ## Hatalar ve deneme geçmişi
 
 Son hata (mesaj ve stack trace, en fazla 4.000 karakter) job üzerinde, her denemenin hatası da
-deneme geçmişinde saklanır:
+deneme geçmişinde saklanır. Job sonunda başarılı olursa son hata temizlenir; önceki
+denemelerin hataları geçmişte kalır.
 
 ```java
 JobInfo job = jobs.get(id).orElseThrow();
