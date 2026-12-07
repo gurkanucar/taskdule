@@ -29,9 +29,10 @@ flowchart LR
 ```
 
 - Her uygulama instance'ındaki **worker**'lar tabloyu polling ile tarar ve zamanı gelen job'ları
-  tek bir `UPDATE ... SET status = 'RUNNING' WHERE status = 'PENDING' AND id IN (...)` ile
-  **claim** eder. Veritabanı her satırı kilitlediği için bir job'ı yalnızca tek bir worker
-  kazanabilir. Job'lar virtual thread'lerde çalışır.
+  her job için bir `UPDATE ... SET status = 'RUNNING' WHERE id = ? AND status = 'PENDING'` ile
+  **claim** eder. Bu update yalnızca bir worker'da eşleşebildiği için bir job'ı tek bir worker
+  kazanır. Her worker aynı önceliğe sahip sıradaki job'lar arasından rastgele seçtiği için
+  worker'lar nadiren aynı satır için yarışır. Job'lar virtual thread'lerde çalışır.
 - Çalışan bir job, worker'ının yenilediği bir **lease** tutar (heartbeat). Instance ölürse lease
   süresi dolar ve job'ı başka bir instance yeniden çalıştırır.
 - Bir job çalışırken açık bir veritabanı transaction'ı bulunmaz.

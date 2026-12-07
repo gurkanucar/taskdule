@@ -26,9 +26,11 @@ flowchart LR
     w1 & w2 & w3 -->|one row per attempt| att[("taskdule_job_attempts")]
 ```
 
-- **Workers** in every application instance poll the table and **claim** due jobs with a single
-  `UPDATE ... SET status = 'RUNNING' WHERE status = 'PENDING' AND id IN (...)`. The database
-  locks each row, so only one worker can win a job. Jobs run on virtual threads.
+- **Workers** in every application instance poll the table and **claim** due jobs, one
+  `UPDATE ... SET status = 'RUNNING' WHERE id = ? AND status = 'PENDING'` per job. Only one
+  worker's update can match, so only one worker wins a job. Each worker picks at random among the
+  next jobs of the same priority, so workers rarely compete for the same row. Jobs run on virtual
+  threads.
 - A running job holds a **lease** that its worker renews (heartbeat). If the instance dies, the
   lease expires and another instance runs the job again.
 - No database transaction is open while a job runs.

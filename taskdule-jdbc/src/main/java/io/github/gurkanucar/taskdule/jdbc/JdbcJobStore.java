@@ -55,7 +55,8 @@ public final class JdbcJobStore implements JobStore {
     private static final String COLUMNS = JdbcSchema.JOB_COLUMNS;
     private static final int MAX_RECOVERY_BATCH = 100;
     private static final int MAX_IN_LIST = 100;
-    private static final int PROMOTE_BATCH = 500;
+    private static final int PROMOTE_BATCH = 100;
+    private static final int CANDIDATE_WINDOW = 100;
 
     private final ConnectionProvider connections;
     private final String table;
@@ -152,10 +153,12 @@ public final class JdbcJobStore implements JobStore {
 
         promoteDueJobs(request.now());
         return connections.execute(connection -> {
-            // Read more candidates than needed: other workers may win some of them.
+            // Read a window much larger than needed and pick at random within each priority:
+            // workers polling at the same time then mostly try different rows instead of
+            // waiting for each other's row locks on the same few.
             List<Candidate> candidates = new ArrayList<>();
             try (PreparedStatement ps = connection.prepareStatement(select.toString())) {
-                ps.setMaxRows(request.limit() * 3 + 10);
+                ps.setMaxRows(Math.max(request.limit() * 10, CANDIDATE_WINDOW));
                 setTimestamp(ps, 1, request.now());
                 int index = 2;
                 for (String queue : queues) {
@@ -171,70 +174,37 @@ public final class JdbcJobStore implements JobStore {
                 }
             }
             shuffleWithinPriority(candidates);
-            List<StoredJob> claimed = new ArrayList<>();
-            int next = 0;
-            // One statement per round claims a whole batch; rows another worker took in the
-            // meantime are no longer PENDING and are skipped. A second round tries the rest.
-            for (int round = 0; round < 2 && claimed.size() < request.limit()
-                    && next < candidates.size(); round++) {
-                int wanted = Math.min(request.limit() - claimed.size(), MAX_IN_LIST);
-                List<Candidate> batch = candidates.subList(next,
-                        Math.min(candidates.size(), next + wanted));
-                next += batch.size();
-                claimed.addAll(claimBatch(connection, batch, request));
+            // One single-row UPDATE per job. A multi-row UPDATE would lock its rows in the
+            // order of the database's plan, so two workers could deadlock; one row per statement
+            // (auto-commit) cannot. A row another worker took is no longer PENDING: 0 rows.
+            String update = "UPDATE " + table + " SET status = 'RUNNING', lease_owner = ?, "
+                    + "lease_until = ?, execution_token = ?, attempt_count = attempt_count + 1, "
+                    + "lock_version = lock_version + 1, started_at = ?, updated_at = ? "
+                    + "WHERE id = ? AND status = 'PENDING'";
+            List<String> ids = new ArrayList<>();
+            try (PreparedStatement ps = connection.prepareStatement(update)) {
+                for (Candidate candidate : candidates) {
+                    if (ids.size() >= request.limit()) {
+                        break;
+                    }
+                    ps.setString(1, request.workerId());
+                    setTimestamp(ps, 2, request.leaseUntil());
+                    ps.setString(3, UUID.randomUUID().toString());
+                    setTimestamp(ps, 4, request.now());
+                    setTimestamp(ps, 5, request.now());
+                    ps.setString(6, candidate.id());
+                    if (ps.executeUpdate() == 1) {
+                        ids.add(candidate.id());
+                    }
+                }
             }
+            List<StoredJob> claimed = ids.isEmpty() ? new ArrayList<>()
+                    : new ArrayList<>(findAll(connection, ids));
             claimed.sort(Comparator.comparingInt(StoredJob::priority).reversed()
                     .thenComparing(StoredJob::availableAt)
                     .thenComparing(job -> job.id().toString()));
             return claimed;
         });
-    }
-
-    private List<StoredJob> claimBatch(Connection connection, List<Candidate> batch,
-            ClaimRequest request) throws SQLException {
-        // Same lock order in every worker: no deadlocks between concurrent claims.
-        List<String> ids = batch.stream().map(Candidate::id).sorted().toList();
-        Map<String, String> tokens = new HashMap<>();
-        StringBuilder tokenCase = new StringBuilder("CASE id");
-        for (String id : ids) {
-            tokens.put(id, UUID.randomUUID().toString());
-            tokenCase.append(" WHEN ? THEN ?");
-        }
-        tokenCase.append(" END");
-        String sql = "UPDATE " + table + " SET status = 'RUNNING', lease_owner = ?, "
-                + "lease_until = ?, execution_token = " + tokenCase
-                + ", attempt_count = attempt_count + 1, lock_version = lock_version + 1, "
-                + "started_at = ?, updated_at = ? "
-                + "WHERE status = 'PENDING' AND id IN (" + placeholders(ids.size()) + ")";
-        int updated;
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
-            int index = 1;
-            ps.setString(index++, request.workerId());
-            setTimestamp(ps, index++, request.leaseUntil());
-            for (String id : ids) {
-                ps.setString(index++, id);
-                ps.setString(index++, tokens.get(id));
-            }
-            setTimestamp(ps, index++, request.now());
-            setTimestamp(ps, index++, request.now());
-            for (String id : ids) {
-                ps.setString(index++, id);
-            }
-            updated = ps.executeUpdate();
-        }
-        if (updated == 0) {
-            return List.of();
-        }
-        // Ours are the rows carrying the token this statement gave them.
-        List<StoredJob> claimed = new ArrayList<>();
-        for (StoredJob job : findAll(connection, ids)) {
-            UUID token = job.executionToken();
-            if (job.status() == JobStatus.RUNNING && token != null
-                    && token.toString().equals(tokens.get(job.id().toString()))) {
-                claimed.add(job);
-            }
-        }
-        return claimed;
     }
 
     @Override
@@ -549,28 +519,23 @@ public final class JdbcJobStore implements JobStore {
                         }
                     }
                 }
-                Collections.sort(ids); // same lock order in every worker
-                for (int from = 0; from < ids.size(); from += MAX_IN_LIST) {
-                    List<String> chunk = ids.subList(from,
-                            Math.min(ids.size(), from + MAX_IN_LIST));
-                    try (PreparedStatement ps = connection.prepareStatement("UPDATE " + table
-                            + " SET status = 'PENDING', lock_version = lock_version + 1, "
-                            + "updated_at = ? WHERE status IN ('SCHEDULED', 'RETRYING') "
-                            + "AND available_at <= ? AND id IN ("
-                            + placeholders(chunk.size()) + ")")) {
+                // One row per statement, like claiming: no deadlocks between workers.
+                try (PreparedStatement ps = connection.prepareStatement("UPDATE " + table
+                        + " SET status = 'PENDING', lock_version = lock_version + 1, "
+                        + "updated_at = ? WHERE id = ? AND status IN ('SCHEDULED', 'RETRYING') "
+                        + "AND available_at <= ?")) {
+                    for (String id : ids) {
                         setTimestamp(ps, 1, now);
-                        setTimestamp(ps, 2, now);
-                        for (int i = 0; i < chunk.size(); i++) {
-                            ps.setString(i + 3, chunk.get(i));
-                        }
+                        ps.setString(2, id);
+                        setTimestamp(ps, 3, now);
                         ps.executeUpdate();
                     }
                 }
                 return null;
             });
         } catch (RuntimeException e) {
-            // A lock conflict with another worker doing the same: the next poll retries.
-            log.debug("Could not promote due jobs", e);
+            // Leave it to the next poll; claiming still works with what is PENDING.
+            log.warn("Could not promote due SCHEDULED/RETRYING jobs", e);
         }
     }
 

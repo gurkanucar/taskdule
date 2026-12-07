@@ -269,8 +269,9 @@ limit on older versions.
 ## Databases
 
 Taskdule uses only portable SQL: no `LIMIT`, `SKIP LOCKED`, `RETURNING`, upserts or database
-functions. Jobs are claimed with one statement per batch (`UPDATE ... SET status = 'RUNNING'
-WHERE status = 'PENDING' AND id IN (...)`); the row lock makes each claim atomic. The only database-specific part is two type names in the table definition
+functions. A job is claimed with a single-row `UPDATE ... SET status = 'RUNNING' WHERE id = ?
+AND status = 'PENDING'`, so only one worker can win it. The only database-specific part is two
+type names in the table definition
 (large text and timestamp). Retention deletes in batches; paging uses keyset conditions.
 
 | Database   | Tested with            |

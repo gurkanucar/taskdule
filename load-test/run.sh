@@ -52,7 +52,7 @@ CODE=$(docker wait lt-driver)
 sed -n '/===== TASKDULE LOAD TEST REPORT/,$p' "$RESULTS/driver.log" > "$RESULTS/report.txt"
 
 # Errors in the workers' logs that no planned scenario causes.
-UNEXPECTED='Could not store the outcome|marked as broken|Closed by interrupt|Taskdule poll failed|Could not renew the lease|OutOfMemoryError'
+UNEXPECTED='Could not store the outcome|marked as broken|Closed by interrupt|Taskdule poll failed|Could not renew the lease|Could not promote|java.lang.OutOfMemoryError'
 {
   echo
   echo "Worker log scan (unexpected errors):"
@@ -61,8 +61,11 @@ UNEXPECTED='Could not store the outcome|marked as broken|Closed by interrupt|Tas
     echo "  $w: $n"
     [ "$n" = 0 ] || docker logs "$w" 2>&1 | grep -E "$UNEXPECTED" | head -3 | cut -c1-240 | sed 's/^/      /'
   done
+  DB=$("${COMPOSE[@]}" ps -q db 2>/dev/null)
+  n=0; [ -n "$DB" ] && n=$(docker logs "$DB" 2>&1 | grep -ciE "deadlock" || true)
+  echo "  database deadlocks: $n"
 } | tee -a "$RESULTS/report.txt" > "$RESULTS/scan.txt"
-if grep -qE ": [1-9]" "$RESULTS/scan.txt"; then
+if grep -qE ": [1-9][0-9]*$" "$RESULTS/scan.txt"; then
   echo "FAIL  worker logs contain unexpected errors" >> "$RESULTS/report.txt"
   [ "$CODE" = 0 ] && CODE=1
 fi

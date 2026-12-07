@@ -83,6 +83,7 @@ public final class JobWorker implements AutoCloseable {
     // Polls never overlap: permits counted as free by a poll stay free until it dispatches.
     private final ReentrantLock pollLock = new ReentrantLock();
     private final AtomicBoolean pollRequested = new AtomicBoolean();
+    private volatile boolean pollAgain;
     private final int refillThreshold;
     // The last poll found work: more is probably waiting, so freed slots are refilled at once.
     private volatile boolean backlog;
@@ -203,9 +204,17 @@ public final class JobWorker implements AutoCloseable {
     // ---- polling -----------------------------------------------------------------------------
 
     private void pollSafely() {
-        pollLock.lock();
+        // Never wait for the lock: the scheduler threads also run heartbeats and timeouts, which
+        // must not starve behind a slow poll. A poll requested meanwhile runs right after.
+        if (!pollLock.tryLock()) {
+            pollAgain = true;
+            return;
+        }
         try {
-            poll();
+            do {
+                pollAgain = false;
+                poll();
+            } while (pollAgain && accepting && slots.availablePermits() > 0);
         } catch (RuntimeException e) {
             backlog = false;
             log.warn("Taskdule poll failed, retrying in {}", settings.pollInterval(), e);
