@@ -1,0 +1,12 @@
+/*
+ * Mermaid sizes each node from its own label style (line-height 1.5, no margins).
+ * VitePress's `.vp-doc p` rule (line-height 28px, margins) also matches the <p> inside
+ * the label, so the text grows taller than the box and the second line gets cut off.
+ * Give the labels back the style Mermaid measured with.
+ */
+.vp-doc .mermaid foreignObject p,
+.vp-doc .mermaid foreignObject div,
+.vp-doc .mermaid foreignObject span {
+  margin: 0;
+  line-height: 1.5;
+}

@@ -15,7 +15,9 @@ existing database is the queue.
 
 > Status: early development (0.1.0-SNAPSHOT). APIs may change.
 
-Documentation: [guide](docs/guide.md) (every feature and setting) and [FAQ](docs/faq.md).
+Documentation: **https://gurkanucar.github.io/taskdule/** (English and Turkish), also readable
+in [`docs/`](docs/README.md): [getting started](docs/getting-started/README.md),
+[guide](docs/guide/README.md), [operations](docs/operations/README.md), [FAQ](docs/faq/README.md).
 
 ## Requirements
 
@@ -31,7 +33,7 @@ repositories {
     maven("https://jitpack.io")
 }
 dependencies {
-    implementation("com.github.<user>.taskdule-job-scheduler:taskdule-spring-boot-starter:<tag>")
+    implementation("com.github.gurkanucar.taskdule:taskdule-spring-boot-starter:<tag>")
 }
 ```
 
@@ -267,8 +269,8 @@ limit on older versions.
 ## Databases
 
 Taskdule uses only portable SQL: no `LIMIT`, `SKIP LOCKED`, `RETURNING`, upserts or database
-functions. Jobs are claimed with optimistic locking (`UPDATE ... WHERE id = ? AND
-lock_version = ?`). The only database-specific part is two type names in the table definition
+functions. Jobs are claimed with one statement per batch (`UPDATE ... SET status = 'RUNNING'
+WHERE status = 'PENDING' AND id IN (...)`); the row lock makes each claim atomic. The only database-specific part is two type names in the table definition
 (large text and timestamp). Retention deletes in batches; paging uses keyset conditions.
 
 | Database   | Tested with            |

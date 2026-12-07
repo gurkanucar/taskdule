@@ -1,19 +1,7 @@
-# Taskdule FAQ
+# FAQ
 
-Short answers to common questions. Details are in the [guide](guide.md).
+🇬🇧 English | [🇹🇷 Türkçe](README.tr.md)
 
-- [Basics](#basics)
-- [Creating and defining jobs](#creating-and-defining-jobs)
-- [Failures, retries and history](#failures-retries-and-history)
-- [Recurring jobs](#recurring-jobs)
-- [Running several instances](#running-several-instances)
-- [Database and storage](#database-and-storage)
-- [Performance](#performance)
-- [Operations and monitoring](#operations-and-monitoring)
-- [Changing code safely](#changing-code-safely)
-- [Comparison and limits](#comparison-and-limits)
-
----
 
 ## Basics
 
@@ -35,7 +23,6 @@ When you need tens of thousands of messages per second, strict ordering, or deli
 different systems: use a message broker (Kafka, RabbitMQ). Taskdule is for work your own
 application does in the background.
 
----
 
 ## Creating and defining jobs
 
@@ -45,11 +32,11 @@ jobs.enqueue(MailJobs::sendWelcome, new Welcome(email));            // now
 jobs.schedule(MailJobs::sendWelcome, new Welcome(email),
         Instant.now().plus(5, ChronoUnit.DAYS));                     // later
 ```
-See [guide §4](guide.md#4-creating-jobs) for every variant (by class, by name, with options).
+See [Creating jobs](../guide/creating-jobs.md) for every variant (by class, by name, with options).
 
 ### How do I define what a job does?
 Put `@Job(name = "...")` on a method of a Spring bean, or implement `JobHandler<P, R>`. See
-[guide §3](guide.md#3-defining-jobs).
+[Defining jobs](../guide/defining-jobs.md).
 
 ### Can I enqueue a lambda like `() -> mailService.send(email)`?
 No, on purpose. A lambda would have to be stored as "this code with these captured values" and run
@@ -87,7 +74,6 @@ No: every job type must exist at startup, on every instance that runs jobs; addi
 A type known to one instance only would leave its jobs stuck elsewhere and vanish on restart. What
 you *can* do at runtime is create jobs and recurring schedules for existing types.
 
----
 
 ## Failures, retries and history
 
@@ -132,7 +118,7 @@ attempt count.
 
 ### Can I use my own retry rules?
 Define a `RetryPolicy` bean. You can delegate to `ExponentialBackoffRetryPolicy` for the cases you
-don't handle. See [guide §14](guide.md#14-customizing).
+don't handle. See [Customizing](../guide/customizing.md).
 
 ### How do timeouts work?
 `@Job(timeout = "2m")`, `JobRequest.timeout(...)` or `taskdule.jobs.timeout`. When exceeded, the
@@ -142,7 +128,6 @@ job's thread is interrupted and the attempt fails (and is retried if attempts re
 `jobs.cancel(id)`. It is marked `CANCELLED` immediately; its worker interrupts it at the next
 heartbeat. Code in a busy loop should check `context.isCancellationRequested()`.
 
----
 
 ## Recurring jobs
 
@@ -178,7 +163,6 @@ that it has no handler for it.
 UTC unless you set `zone`. Daylight saving is handled: a skipped hour doesn't run, a repeated hour
 runs once.
 
----
 
 ## Running several instances
 
@@ -210,7 +194,6 @@ Yes: `taskdule.worker.queues: [reports]` on those, and list the other queues on 
 ### Do clocks need to be synchronized?
 Yes, roughly (NTP, as on any server). Leases and schedules are compared with application time.
 
----
 
 ## Database and storage
 
@@ -226,7 +209,7 @@ yet.
 Set `taskdule.jdbc.initialize-schema: false` and run the script for your database from
 `META-INF/taskdule/schema/` in the `taskdule-jdbc` jar (`postgresql.sql`, `mysql.sql` for MySQL and
 MariaDB, `oracle.sql`, `h2.sql`). Taskdule then checks the tables at startup and refuses to start,
-naming the script, if something is missing. See [guide §11.3](guide.md#113-who-creates-the-tables).
+naming the script, if something is missing. See [Database: who creates the tables](../operations/database.md#who-creates-the-tables).
 
 ### Does every job stay in the database forever?
 No. Finished jobs are deleted with their history after `taskdule.retention.succeeded` (7 days),
@@ -242,16 +225,15 @@ Yes, by defining a `ConnectionProvider` bean on another `DataSource`. Jobs are t
 your application's transactions.
 
 ### Which indexes exist and why?
-See [guide §11.4](guide.md#114-indexes). The main one lets workers find the next jobs in priority
+See [Database: indexes](../operations/database.md#indexes). The main one lets workers find the next jobs in priority
 order without sorting the backlog, so claiming stays fast with hundreds of thousands of waiting
 jobs.
 
----
 
 ## Performance
 
 ### How many jobs per second?
-It depends mostly on the database and on what the jobs do. Run the [load test](guide.md#17-load-test) against your own setup:
+It depends mostly on the database and on what the jobs do. Run the [load test](../operations/load-test.md) against your own setup:
 `load-test/run.sh postgres 200000`.
 
 ### How many connections does it need?
@@ -266,7 +248,6 @@ for the interval.
 No. Claiming reads the next few rows from an index, whatever the backlog size. The load test
 checks this with 200,000 waiting jobs.
 
----
 
 ## Operations and monitoring
 
@@ -277,7 +258,7 @@ recurring jobs, and actions (retry, cancel, delete, pause, resume, run now). Ena
 
 ### Is the dashboard secured?
 Not by itself. Protect `/taskdule/**` with Spring Security, or set
-`taskdule.dashboard.read-only=true`. See [guide §12.1](guide.md#121-dashboard).
+`taskdule.dashboard.read-only=true`. See [Dashboard](../operations/monitoring.md#dashboard).
 
 ### Can I query jobs in code?
 `jobs.get(id)`, `jobs.search(filter, cursor, limit)`, `jobs.countByStatus()`,
@@ -291,7 +272,6 @@ worker stopped responding", "has no handler on this worker", "Could not store th
 `taskdule.enabled=false` removes it completely; `taskdule.worker.enabled=false` keeps creating jobs
 but runs none.
 
----
 
 ## Changing code safely
 
@@ -313,7 +293,6 @@ without retry.
 Old and new versions share the table. Jobs whose type an instance doesn't know are postponed for
 another instance. Deploy new job types to workers before code that creates them.
 
----
 
 ## Comparison and limits
 
