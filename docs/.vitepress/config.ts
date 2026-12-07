@@ -12,7 +12,7 @@ import llmstxt, { copyOrDownloadAsMarkdownButtons } from 'vitepress-plugin-llms'
 const DOCS_DIR = path.resolve(__dirname, '..')
 const REPO = 'gurkanucar/taskdule'
 // Sidebar groups in reading order.
-const SECTIONS = ['getting-started', 'guide', 'operations', 'faq']
+const SECTIONS = ['getting-started', 'use-cases', 'guide', 'operations', 'faq']
 
 type Lang = 'en' | 'tr'
 

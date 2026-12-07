@@ -173,6 +173,8 @@ startup; see [Database](../operations/database.md#who-creates-the-tables) to cre
 
 ## Next steps
 
+- [Use cases](../use-cases/README.md): exports by mail, notifications, REST integrations with
+  retries, batches, and when to use something else
 - [Defining jobs](../guide/defining-jobs.md) and [creating jobs](../guide/creating-jobs.md) in all their forms
 - [Failures and retries](../guide/failures-and-retries.md)
 - [Recurring jobs](../guide/recurring-jobs.md)

@@ -9,6 +9,9 @@ hero:
       text: Başlarken
       link: /tr/getting-started/
     - theme: alt
+      text: Kullanım senaryoları
+      link: /tr/use-cases/
+    - theme: alt
       text: Rehber
       link: /tr/guide/
     - theme: alt

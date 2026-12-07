@@ -176,6 +176,8 @@ sayfasına bakın.
 
 ## Sonraki adımlar
 
+- [Kullanım senaryoları](../use-cases/README.tr.md): mail ile export, bildirimler, retry'lı REST
+  entegrasyonları, toplu işler ve başka bir aracın daha uygun olduğu durumlar
 - Tüm biçimleriyle [job tanımlama](../guide/defining-jobs.tr.md) ve [job oluşturma](../guide/creating-jobs.tr.md)
 - [Hatalar ve retry'lar](../guide/failures-and-retries.tr.md)
 - [Tekrarlayan job'lar](../guide/recurring-jobs.tr.md)
