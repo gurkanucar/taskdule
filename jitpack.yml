@@ -1,0 +1,5 @@
+# JitPack only needs a JDK that can run Gradle; Gradle downloads JDK 25 via the toolchain resolver.
+jdk:
+  - openjdk21
+install:
+  - ./gradlew publishToMavenLocal -x test

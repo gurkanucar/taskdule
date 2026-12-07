@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taskdule</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #fff; --text: #1d2330; --muted: #6b7280; --line: #e5e7eb;
+    --accent: #2f5bea; --ok: #1f8a4c; --bad: #c0362c; --warn: #b7791f; --idle: #6b7280;
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14171c; --panel: #1c2027; --text: #e6e8eb; --muted: #9aa1ab;
+      --line: #2c323b; --accent: #7c9cff; --ok: #4cc382; --bad: #f07167; --warn: #e0a84a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: center; gap: 24px; padding: 12px 24px;
+    background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 16px; margin: 0; }
+  nav button { background: none; border: 0; padding: 6px 2px; margin-right: 16px;
+    color: var(--muted); font: inherit; cursor: pointer; border-bottom: 2px solid transparent; }
+  nav button.active { color: var(--text); border-color: var(--accent); }
+  .ro { margin-left: auto; color: var(--muted); font-size: 12px; }
+  main { padding: 20px 24px; max-width: 1400px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 10px; margin-bottom: 18px; }
+  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 12px; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+  .tile.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .tile .n { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tile .l { color: var(--muted); font-size: 12px; }
+  .filters { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  input, select { font: inherit; padding: 5px 8px; border: 1px solid var(--line);
+    border-radius: 6px; background: var(--panel); color: var(--text); }
+  .btn { font: inherit; padding: 5px 10px; border-radius: 6px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+  .btn:hover { border-color: var(--accent); }
+  .btn.danger { color: var(--bad); }
+  table { width: 100%; border-collapse: collapse; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line);
+    white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  tbody tr.click { cursor: pointer; }
+  tbody tr.click:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+  td.num { font-variant-numeric: tabular-nums; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .status { font-weight: 600; font-size: 12px; }
+  .s-SUCCEEDED { color: var(--ok); } .s-FAILED { color: var(--bad); }
+  .s-RUNNING { color: var(--accent); } .s-RETRYING { color: var(--warn); }
+  .s-CANCELLED, .s-SCHEDULED, .s-PENDING { color: var(--idle); }
+  .more { margin-top: 10px; }
+  .empty { color: var(--muted); padding: 20px; text-align: center; }
+  aside { position: fixed; top: 0; right: 0; bottom: 0; width: min(680px, 100%);
+    background: var(--panel); border-left: 1px solid var(--line); padding: 18px 22px;
+    overflow: auto; box-shadow: -8px 0 24px rgb(0 0 0 / .12); }
+  aside[hidden] { display: none; }
+  aside h2 { font-size: 15px; margin: 0 0 12px; display: flex; gap: 10px; align-items: center; }
+  aside h3 { font-size: 13px; margin: 18px 0 6px; color: var(--muted); }
+  dl { display: grid; grid-template-columns: 140px 1fr; gap: 4px 12px; margin: 0; }
+  dt { color: var(--muted); } dd { margin: 0; word-break: break-all; }
+  pre { background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+    padding: 10px; overflow: auto; max-height: 300px; white-space: pre-wrap;
+    word-break: break-word; margin: 0; }
+  .actions { display: flex; gap: 8px; margin: 10px 0; }
+  .close { margin-left: auto; }
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: var(--text); color: var(--bg); padding: 8px 14px; border-radius: 6px; }
+  #toast[hidden] { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Taskdule</h1>
+  <nav>
+    <button data-view="jobs" class="active">Jobs</button>
+    <button data-view="recurring">Recurring</button>
+  </nav>
+  <span class="ro" id="ro" hidden>read-only</span>
+</header>
+<main>
+  <section id="view-jobs">
+    <div class="tiles" id="tiles"></div>
+    <div class="filters">
+      <input id="f-type" placeholder="Job type">
+      <input id="f-queue" placeholder="Queue">
+      <input id="f-corr" placeholder="Correlation id">
+      <button class="btn" id="f-apply">Filter</button>
+      <button class="btn" id="f-clear">Clear</button>
+    </div>
+    <table>
+      <thead><tr><th>Status</th><th>Name / type</th><th>Queue</th><th>Attempts</th>
+        <th>Created</th><th>Next run / finished</th></tr></thead>
+      <tbody id="jobs"></tbody>
+    </table>
+    <button class="btn more" id="more" hidden>Load more</button>
+  </section>
+  <section id="view-recurring" hidden>
+    <table>
+      <thead><tr><th>Id</th><th>Job type</th><th>Schedule</th><th>Next run</th>
+        <th>Last run</th><th>Policies</th><th></th></tr></thead>
+      <tbody id="recurring"></tbody>
+    </table>
+  </section>
+</main>
+<aside id="detail" hidden></aside>
+<div id="toast" hidden></div>
+<script>
+(() => {
+  const BASE = "__TASKDULE_BASE__".replace(/\/$/, "");
+  const READ_ONLY = __TASKDULE_READ_ONLY__;
+  const API = BASE + "/api";
+  const STATUSES = ["PENDING", "SCHEDULED", "RUNNING", "RETRYING", "SUCCEEDED", "FAILED",
+    "CANCELLED"];
+  const state = { status: null, cursor: null, appended: false, view: "jobs", openJob: null };
+  const $ = id => document.getElementById(id);
+
+  // Builds elements without innerHTML: job data is never interpreted as markup.
+  function el(tag, props, ...children) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(props || {})) {
+      if (key === "class") node.className = value;
+      else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+      else node.setAttribute(key, value);
+    }
+    for (const child of children.flat()) {
+      if (child != null) node.append(child instanceof Node ? child : String(child));
+    }
+    return node;
+  }
+
+  function csrfHeaders() {
+    const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+    return match ? { "X-XSRF-TOKEN": decodeURIComponent(match[1]) } : {};
+  }
+
+  async function api(path, method = "GET") {
+    const response = await fetch(API + path, {
+      method, credentials: "same-origin",
+      headers: { "Accept": "application/json", ...(method === "GET" ? {} : csrfHeaders()) }
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || response.statusText);
+    return body;
+  }
+
+  function toast(text) {
+    const node = $("toast");
+    node.textContent = text;
+    node.hidden = false;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => node.hidden = true, 2500);
+  }
+
+  function time(value) {
+    if (!value) return "";
+    const date = new Date(value);
+    const seconds = Math.round((date - Date.now()) / 1000);
+    const abs = Math.abs(seconds);
+    const rel = abs < 60 ? abs + "s" : abs < 3600 ? Math.round(abs / 60) + "m"
+      : abs < 86400 ? Math.round(abs / 3600) + "h" : Math.round(abs / 86400) + "d";
+    return el("span", { title: date.toLocaleString() }, seconds >= 0 ? "in " + rel : rel + " ago");
+  }
+
+  function action(label, path, method, after, danger) {
+    if (READ_ONLY) return null;
+    return el("button", { class: "btn" + (danger ? " danger" : ""), onclick: async event => {
+      event.stopPropagation();
+      try { await api(path, method); toast(label + ": done"); after(); }
+      catch (e) { toast(label + ": " + e.message); }
+    }}, label);
+  }
+
+  // ---- jobs ----
+
+  async function loadStats() {
+    const stats = await api("/stats");
+    const tiles = $("tiles");
+    tiles.replaceChildren(
+      ...[null, ...STATUSES].map(status => {
+        const count = status ? stats.counts[status] || 0
+          : Object.values(stats.counts).reduce((a, b) => a + b, 0);
+        return el("button", { class: "tile" + (state.status === status ? " active" : ""),
+          onclick: () => { state.status = status; loadStats(); loadJobs(); } },
+          el("div", { class: "n" }, count.toLocaleString()),
+          el("div", { class: "l" }, status ? status.replace("_", " ").toLowerCase() : "all"));
+      }));
+  }
+
+  function jobQuery() {
+    const params = new URLSearchParams();
+    if (state.status) params.set("status", state.status);
+    if ($("f-type").value) params.set("type", $("f-type").value);
+    if ($("f-queue").value) params.set("queue", $("f-queue").value);
+    if ($("f-corr").value) params.set("correlationId", $("f-corr").value);
+    if (state.cursor) params.set("cursor", state.cursor);
+    return params;
+  }
+
+  async function loadJobs(append = false) {
+    if (!append) state.cursor = null;
+    state.appended = append;
+    const page = await api("/jobs?" + jobQuery());
+    const rows = page.jobs.map(job => el("tr", { class: "click", onclick: () => openJob(job.id) },
+      el("td", {}, el("span", { class: "status s-" + job.status }, job.status)),
+      el("td", {}, job.name || job.jobType,
+        job.name && job.name !== job.jobType ? el("div", { class: "mono" }, job.jobType) : null),
+      el("td", {}, job.queue),
+      el("td", { class: "num" }, job.attemptCount + "/" + job.maxAttempts),
+      el("td", {}, time(job.createdAt)),
+      el("td", {}, time(job.completedAt || job.availableAt))));
+    const body = $("jobs");
+    if (append) body.append(...rows); else body.replaceChildren(...rows);
+    if (!body.children.length) {
+      body.append(el("tr", {}, el("td", { colspan: 6, class: "empty" }, "No jobs")));
+    }
+    state.cursor = page.nextCursor;
+    $("more").hidden = !page.nextCursor;
+  }
+
+  async function openJob(id) {
+    state.openJob = id;
+    const [job, attempts] = await Promise.all([api("/jobs/" + id), api("/jobs/" + id + "/attempts")]);
+    const refresh = () => { openJob(id); loadStats(); loadJobs(); };
+    const field = (label, value) => value == null || value === "" ? [] : [el("dt", {}, label),
+      el("dd", {}, value)];
+    $("detail").replaceChildren(
+      el("h2", {}, el("span", { class: "status s-" + job.status }, job.status),
+        job.name || job.jobType,
+        el("button", { class: "btn close", onclick: closeJob }, "Close")),
+      el("div", { class: "actions" },
+        ["FAILED", "CANCELLED"].includes(job.status)
+          ? action("Retry now", "/jobs/" + id + "/retry", "POST", refresh) : null,
+        ["PENDING", "SCHEDULED", "RETRYING", "RUNNING"].includes(job.status)
+          ? action("Cancel", "/jobs/" + id + "/cancel", "POST", refresh, true) : null,
+        job.status !== "RUNNING" ? action("Delete", "/jobs/" + id, "DELETE",
+          () => { closeJob(); loadStats(); loadJobs(); }, true) : null),
+      el("dl", {},
+        field("Id", el("span", { class: "mono" }, job.id)),
+        field("Type", el("span", { class: "mono" }, job.jobType)),
+        field("Queue", job.queue), field("Priority", job.priority),
+        field("Attempts", job.attemptCount + " of " + job.maxAttempts),
+        field("Timeout", job.timeout), field("Worker", job.workerId),
+        field("Correlation id", job.correlationId),
+        field("Idempotency key", job.idempotencyKey),
+        field("Created", time(job.createdAt)), field("Available", time(job.availableAt)),
+        field("Started", time(job.startedAt)), field("Completed", time(job.completedAt))),
+      el("h3", {}, "Payload"), el("pre", { class: "mono" }, pretty(job.payload)),
+      job.result != null ? [el("h3", {}, "Result"), el("pre", { class: "mono" }, pretty(job.result))] : null,
+      job.lastError ? [el("h3", {}, "Last error"), el("pre", { class: "mono" }, job.lastError)] : null,
+      el("h3", {}, "Attempts"),
+      attempts.length ? el("table", {},
+        el("thead", {}, el("tr", {}, ["#", "Outcome", "Worker", "Started", "Finished"]
+          .map(h => el("th", {}, h)))),
+        el("tbody", {}, attempts.map(a => [
+          el("tr", {}, el("td", { class: "num" }, a.attempt), el("td", {}, a.outcome),
+            el("td", {}, a.workerId || ""), el("td", {}, time(a.startedAt)),
+            el("td", {}, time(a.finishedAt))),
+          a.error ? el("tr", {}, el("td", { colspan: 5 },
+            el("pre", { class: "mono" }, a.error.split("\n").slice(0, 6).join("\n")))) : null])))
+        : el("div", { class: "empty" }, "No finished attempts yet"));
+    $("detail").hidden = false;
+  }
+
+  function closeJob() {
+    state.openJob = null;
+    $("detail").hidden = true;
+  }
+
+  function pretty(text) {
+    if (text == null) return "null";
+    try { return JSON.stringify(JSON.parse(text), null, 2); } catch { return text; }
+  }
+
+  // ---- recurring ----
+
+  async function loadRecurring() {
+    const jobs = await api("/recurring");
+    const rows = jobs.map(job => el("tr", {},
+      el("td", { class: "mono" }, job.id),
+      el("td", { class: "mono" }, job.jobType),
+      el("td", {}, el("span", { class: "mono" }, job.schedule), " ",
+        el("span", { class: "l" }, job.zone)),
+      el("td", {}, job.paused ? el("span", { class: "status s-CANCELLED" }, "paused")
+        : time(job.nextRunAt)),
+      el("td", {}, job.lastJobId ? el("a", { href: "#", onclick: e => {
+        e.preventDefault(); openJob(job.lastJobId); } }, time(job.lastRunAt)) : ""),
+      el("td", { class: "l" }, "misfire " + job.misfirePolicy.toLowerCase() + ", overlap "
+        + job.overlapPolicy.toLowerCase()),
+      el("td", {}, el("div", { class: "actions" },
+        action("Run now", "/recurring/" + encodeURIComponent(job.id) + "/trigger", "POST",
+          loadRecurring),
+        job.paused
+          ? action("Resume", "/recurring/" + encodeURIComponent(job.id) + "/resume", "POST",
+            loadRecurring)
+          : action("Pause", "/recurring/" + encodeURIComponent(job.id) + "/pause", "POST",
+            loadRecurring)))));
+    $("recurring").replaceChildren(...(rows.length ? rows
+      : [el("tr", {}, el("td", { colspan: 7, class: "empty" }, "No recurring jobs"))]));
+  }
+
+  // ---- wiring ----
+
+  document.querySelectorAll("nav button").forEach(button => button.addEventListener("click", () => {
+    document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b === button));
+    state.view = button.dataset.view;
+    $("view-jobs").hidden = state.view !== "jobs";
+    $("view-recurring").hidden = state.view !== "recurring";
+    refresh();
+  }));
+  $("f-apply").addEventListener("click", () => loadJobs());
+  $("f-clear").addEventListener("click", () => {
+    ["f-type", "f-queue", "f-corr"].forEach(id => $(id).value = "");
+    state.status = null;
+    loadStats(); loadJobs();
+  });
+  document.querySelectorAll(".filters input").forEach(input =>
+    input.addEventListener("keydown", e => { if (e.key === "Enter") loadJobs(); }));
+  $("more").addEventListener("click", () => loadJobs(true));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeJob(); });
+  $("ro").hidden = !READ_ONLY;
+
+  function refresh() {
+    const work = state.view === "jobs" ? Promise.all([loadStats(), state.appended ? null : loadJobs()])
+      : loadRecurring();
+    return work.catch(e => toast(e.message));
+  }
+  refresh();
+  setInterval(() => { if (!document.hidden) refresh(); }, 5000);
+})();
+</script>
+</body>
+</html>

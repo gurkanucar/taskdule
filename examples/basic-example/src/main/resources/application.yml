@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: taskdule-basic-example
+  datasource:
+    url: jdbc:h2:mem:taskdule;DB_CLOSE_DELAY=-1
+
+taskdule:
+  worker:
+    concurrency: 4
+    poll-interval: 1s
+    queue-concurrency:
+      reports: 1 # reports never take more than one of the four slots
+  retry:
+    initial-delay: 2s
+    max-delay: 30s
+  retention:
+    succeeded: 1d
+  dashboard:
+    enabled: true # http://localhost:8080/taskdule - protect it with Spring Security in real apps

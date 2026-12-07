@@ -1,0 +1,5 @@
+services:
+  db:
+    image: gvenzl/oracle-free:23-slim-faststart
+    environment: { ORACLE_PASSWORD: lt, APP_USER: lt, APP_USER_PASSWORD: lt }
+    healthcheck: { test: ["CMD", "healthcheck.sh"], interval: 5s, retries: 120 }

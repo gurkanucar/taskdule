@@ -1,113 +1,13 @@
-# IntelliJ IDEA
-**/.idea/
-**/*.iml
-**/*.iws
-**/*.ipr
-**/*.iws
-**/.idea_modules/
-**/out/
+# IDE
+.idea/
+*.iml
+out/
+.vscode/
 
-# VS Code
-**/.vscode/
-**/*.code-workspace
-**/.history/
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
 
-# Python
-**/__pycache__/
-**/*.py[cod]
-**/*$py.class
-**/.Python
-**/env/
-**/build/
-**/develop-eggs/
-**/dist/
-**/downloads/
-**/eggs/
-**/.eggs/
-**/lib/
-**/lib64/
-**/parts/
-**/sdist/
-**/var/
-**/*.egg-info/
-**/.installed.cfg
-**/*.egg
-**/.pytest_cache/
-**/.coverage
-**/htmlcov/
-**/.tox/
-
-# Node.js
-**/node_modules/
-**/npm-debug.log
-**/yarn-debug.log
-**/yarn-error.log
-**/.env
-**/.env.test
-**/.cache/
-**/coverage/
-**/.nyc_output/
-
-# Flutter/Dart
-**/.dart_tool/
-**/.flutter-plugins
-**/.flutter-plugins-dependencies
-**/.packages
-**/.pub-cache/
-**/.pub/
-**/build/
-**/ios/Pods/
-**/android/.gradle
-
-# Maven/Gradle
-**/target/
-**/.gradle/
-**/build/
-**/gradle-app.setting
-!**/gradle-wrapper.jar
-**/.gradletasknamecache
-
-# Go
-**/*.exe
-**/*.exe~
-**/*.dll
-**/*.so
-**/*.dylib
-**/*.test
-**/*.out
-**/go.work
-**/vendor/
-**/Godeps/
-
-# Android Studio
-**/*.apk
-**/*.ap_
-**/*.aab
-**/*.dex
-**/*.class
-**/bin/
-**/gen/
-**/captures/
-**/.navigation/
-**/local.properties
-**/proguard/
-**/.externalNativeBuild/
-**/.cxx/
-
-# React Native
-**/ios/Pods/
-**/.buckd/
-**/buck-out/
-**/*.keystore
-!**/debug.keystore
-**/.metro-health-check*
-**/.xcode.env.local
-**/.xcodebuild/
-
-# General
-**/*.log
-**/*.bak
-**/*.swp
-**/*~
-**/.DS_Store
-**/Thumbs.db
+# OS
+.DS_Store

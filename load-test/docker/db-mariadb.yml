@@ -1,0 +1,9 @@
+services:
+  db:
+    image: mariadb:11.4
+    environment: { MARIADB_ROOT_PASSWORD: lt, MARIADB_DATABASE: lt, MARIADB_USER: lt, MARIADB_PASSWORD: lt }
+    command: --max-connections=500 --innodb-buffer-pool-size=512M
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      retries: 90

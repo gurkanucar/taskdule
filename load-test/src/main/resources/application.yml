@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: taskdule-load-test
+  main:
+    web-application-type: none
+  datasource:
+    hikari:
+      maximum-pool-size: ${LT_POOL:24}
+
+lt:
+  role: ${LT_ROLE:worker}
+  scale: ${LT_SCALE:200000}
+  chaos: ${LT_CHAOS:true}
+
+taskdule:
+  worker:
+    enabled: ${LT_WORKER:true}
+    concurrency: ${LT_CONCURRENCY:16}
+    poll-interval: 200ms
+    shutdown-timeout: 30s
+    queue-concurrency:
+      limited: 2
+  lease:
+    duration: 10s
+    heartbeat-interval: 2s
+    recovery-interval: 2s
+  retry:
+    initial-delay: 100ms
+    max-delay: 1s
+  recurring:
+    poll-interval: 500ms
+  retention:
+    cleanup-interval: 24h
+
+logging:
+  level:
+    io.github.gurkanucar.taskdule.core.worker.JobWorker: WARN
+    io.github.gurkanucar.taskdule.core.recurring: WARN

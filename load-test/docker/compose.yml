@@ -1,0 +1,31 @@
+# Apps only; the database comes from db-<name>.yml. Started by load-test/run.sh.
+x-app: &app
+  image: taskdule-load-test
+  depends_on:
+    db:
+      condition: service_healthy
+  environment: &env
+    SPRING_DATASOURCE_URL: ${LT_DB_URL}
+    SPRING_DATASOURCE_USERNAME: ${LT_DB_USER}
+    SPRING_DATASOURCE_PASSWORD: ${LT_DB_PASSWORD}
+    LT_POOL: ${LT_POOL:-24}
+    LT_CONCURRENCY: ${LT_CONCURRENCY:-16}
+    JAVA_TOOL_OPTIONS: -Xmx512m -XX:+ExitOnOutOfMemoryError
+
+services:
+  worker-1: { <<: *app, container_name: lt-worker-1, hostname: lt-worker-1 }
+  worker-2: { <<: *app, container_name: lt-worker-2, hostname: lt-worker-2 }
+  worker-3: { <<: *app, container_name: lt-worker-3, hostname: lt-worker-3 }
+  worker-4: { <<: *app, container_name: lt-worker-4, hostname: lt-worker-4 }
+  driver:
+    <<: *app
+    container_name: lt-driver
+    hostname: lt-driver
+    restart: "no"
+    environment:
+      <<: *env
+      LT_ROLE: driver
+      LT_WORKER: "false"
+      LT_SCALE: ${LT_SCALE:-200000}
+      LT_CHAOS: ${LT_CHAOS:-true}
+      LT_POOL: "40"
