@@ -15,6 +15,8 @@ existing database is the queue.
 
 > Status: early development (0.1.0-SNAPSHOT). APIs may change.
 
+![Taskdule dashboard](docs/public/images/dashboard-jobs.png)
+
 Documentation: **https://gurkanucar.github.io/taskdule/** (English and Turkish), also readable
 in [`docs/`](docs/README.md): [getting started](docs/getting-started/README.md),
 [guide](docs/guide/README.md), [operations](docs/operations/README.md), [FAQ](docs/faq/README.md).

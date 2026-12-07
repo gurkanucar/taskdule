@@ -18,6 +18,20 @@ taskdule.dashboard:
 payload, result, error and attempt history, recurring jobs, and the actions. It refreshes every
 5 seconds and uses only same-origin requests (no CDN).
 
+![Job list with counts per status and filters](../public/images/dashboard-jobs.png)
+
+Clicking a job opens its details: payload, result, last error and every attempt with its worker
+and error. The buttons depend on the status (retry, cancel, delete).
+
+![A job that succeeded on its second attempt, with its result and attempt history](../public/images/dashboard-job-detail.png)
+
+![A job that failed permanently, with its error and the Retry now button](../public/images/dashboard-failed-job.png)
+
+The **Recurring** tab lists every recurring job with its schedule, next and last run, policies,
+and the actions run now, pause and resume.
+
+![Recurring jobs with schedules and actions](../public/images/dashboard-recurring.png)
+
 **It has no authentication of its own.** Protect it, for example with Spring Security:
 
 ```java

@@ -18,6 +18,20 @@ taskdule.dashboard:
 payload, sonuç, hata ve deneme geçmişiyle birlikte job detayları, recurring job'lar ve aksiyonlar
 yer alır. Sayfa her 5 saniyede bir yenilenir ve yalnızca same-origin istekler yapar (CDN yok).
 
+![Status başına sayılar ve filtrelerle job listesi](../public/images/dashboard-jobs.png)
+
+Bir job'a tıklayınca detayları açılır: payload, sonuç, son hata ve her denemenin hangi worker'da
+çalıştığı ve hatası. Butonlar status'a göre değişir (retry, cancel, delete).
+
+![İkinci denemede başarılı olan bir job: sonucu ve deneme geçmişi](../public/images/dashboard-job-detail.png)
+
+![Kalıcı olarak başarısız olan bir job: hatası ve Retry now butonu](../public/images/dashboard-failed-job.png)
+
+**Recurring** sekmesinde her recurring job schedule'ı, bir sonraki ve son çalışması, policy'leri
+ve run now, pause, resume aksiyonlarıyla listelenir.
+
+![Schedule'ları ve aksiyonlarıyla recurring job'lar](../public/images/dashboard-recurring.png)
+
 **Kendine ait bir authentication'ı yoktur.** Korumak size kalıyor, örneğin Spring Security ile:
 
 ```java
